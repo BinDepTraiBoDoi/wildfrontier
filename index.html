@@ -3740,12 +3740,12 @@ const VK = {
   L: [], G: null, combo: 0,
   slash(id, who, far = 0) { const k = this.kind(id), S = this.STY[k]; if (!S) { if (!far) SND.whoosh('tay', .5); return; } const c = S.c || (IT[id].col ? hex(IT[id].col[0]).map(v => v + (255 - v) * .35) : [235, 245, 255]); const n = who ? who.cb = (who.cb || 0) + 1 : ++this.combo; if (this.L.length > 10) this.L.shift(); this.L.push({ S, c, t: 0, n, who }); if (S.dbl) this.L.push({ S, c: [220, 190, 255], t: -.05, n: n + 1, who }); SND.whoosh(S.s, clamp(1 - far / 22, 0, 1)); },
   hit(x, y, z, id) { const S = this.STY[this.kind(id)], c = S && S.c || [255, 244, 210]; this.L.push({ x: 1, p: [x, y, z], c, t: 0, a: Math.random() * 3 }); for (let i = 0; i < (LITE ? 4 : 8) && ENT.parts.length < 150; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 3; ENT.parts.push({ x, y, z, vx: Math.cos(a) * v, vy: 1 + Math.random() * 3, vz: Math.sin(a) * v, g: 9, t: .3 + Math.random() * .2, s: .032, c, gl: 1 }); } SND.slice(S ? S.s : 'tay'); },
-  step(dt) { for (let i = this.L.length - 1; i >= 0; i--) { const s = this.L[i]; s.t += dt; if (s.t > (s.x ? .16 : .26)) this.L.splice(i, 1); } },
+  step(dt) { for (let i = this.L.length - 1; i >= 0; i--) { const s = this.L[i]; s.t += dt; if (s.t > (s.x ? .16 : s.T || .26)) this.L.splice(i, 1); } },
   draw() {
     if (!this.L.length) return; const G = this.G || (this.G = new GEOM), cam = GFX.cam; G.n = 0; const V = (p, a, c) => { G.v(p[0], p[1], p[2], 0, 1, 0, c[0], c[1], c[2], clamp(a, 0, 1) * 255); G.i[G.n * 24 - 9] = 1; }, add = (o, a, k, b = [0, 0, 0], q = 0) => [0, 1, 2].map(i => o[i] + a[i] * k + b[i] * q);
     for (const s of this.L) { if (s.t < 0) continue;
       if (s.x) { const o = s.p.map((v, i) => v - cam[i]), k = 1 - s.t / .16, W1 = [255, 255, 246]; for (const d of [s.a, s.a + 1.571]) { const u = add([0, 0, 0], GFX.R, Math.cos(d), GFX.U, Math.sin(d)), v = add([0, 0, 0], GFX.R, -Math.sin(d), GFX.U, Math.cos(d)), l = .35 + .75 * (1 - k); V(add(o, u, -l), 0, s.c); V(add(o, v, -.09 * k), k, W1); V(add(o, u, l), 0, s.c); V(add(o, v, .09 * k), k, W1); } continue; }
-      const S = s.S, w = s.who, W0 = s.c.map(v => v + (255 - v) * .82), SC = s.c.map(v => clamp(v * 1.5 - 128, 0, 255)), yaw = w ? w.yaw : P.yaw, pt = w ? w.pitch || 0 : P.pitch, sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pt), cp = Math.cos(pt), F = [-sy * cp, sp, -cy * cp], R = [cy, 0, -sy], U = [sy * sp, cp, cy * sp], o0 = w ? [w.x, w.y + 1.3, w.z] : [P.x, P.eye(), P.z], o = add([o0[0] - cam[0], o0[1] - cam[1], o0[2] - cam[2]], F, w ? 0 : .1, U, w ? 0 : -.36), ph = S.ov ? -1.571 + (s.n & 1 ? .16 : -.16) : [-2.55, -.32, 3.0][s.n % 3], A = add([0, 0, 0], R, Math.cos(ph), U, Math.sin(ph)), N = LITE ? 10 : 16, h = clamp(s.t / .11, 0, 1), fd = clamp(1 - (s.t - .08) / .18, 0, 1), H = h * 1.5;
+      const S = s.S, w = s.who, W0 = s.c.map(v => v + (255 - v) * .82), SC = s.c.map(v => clamp(v * 1.5 - 128, 0, 255)), yaw = w ? w.yaw : P.yaw, pt = w ? w.pitch || 0 : P.pitch, sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pt), cp = Math.cos(pt), F = [-sy * cp, sp, -cy * cp], R = [cy, 0, -sy], U = [sy * sp, cp, cy * sp], o0 = w ? [w.x, w.y + 1.3, w.z] : [P.x, P.eye(), P.z], o = add([o0[0] - cam[0], o0[1] - cam[1], o0[2] - cam[2]], F, w ? 0 : .1, U, w ? 0 : -.36), ph = s.ph !== undefined ? s.ph : S.ov ? -1.571 + (s.n & 1 ? .16 : -.16) : [-2.55, -.32, 3.0][s.n % 3], A = add([0, 0, 0], R, Math.cos(ph), U, Math.sin(ph)), N = LITE ? 10 : 16, h = clamp(s.t / .11, 0, 1), fd = clamp(1 - (s.t - .08) / .18, 0, 1), H = h * 1.5; if (s.m) { VKA.vet(s, V, add, o, F, R, U, W0, SC); continue; }
       const N3 = [F[1] * A[2] - F[2] * A[1], F[2] * A[0] - F[0] * A[2], F[0] * A[1] - F[1] * A[0]].map(v => S.ov ? v * .5 : v * (A[0] * R[0] + A[1] * R[1] + A[2] * R[2] < 0 ? 1 : -1)); const at = i => { const u = i / N, th = (u - .5) * 2.5, e = Math.sin(Math.min(1, u * 1.05) * Math.PI) ** .7, a = u > H ? 0 : clamp(1.5 - (H - u) * .9, .2, 1.4) * Math.min(1, fd * 1.5) * e, d = add([0, 0, 0], F, Math.cos(th), A, Math.sin(th)), rr = S.r * (.92 + .14 * s.t / .26), bw = (Math.cos(th) - .55) * .62 * S.r / 2; return [add(o, d, rr, N3, bw + S.w * e * .34), add(o, d, rr, N3, bw + S.w * e * .08), add(o, d, rr * .97, N3, bw - S.w * e * .66), a]; };
       let q = at(0); for (let i = 1; i <= N; i++) { const r = at(i), W1 = W0; V(q[0], q[3] * .8, SC); V(r[0], r[3] * .8, SC); V(r[1], r[3], W1); V(q[1], q[3], W1); V(q[1], q[3], W1); V(r[1], r[3], W1); V(r[2], 0, SC); V(q[2], 0, SC); if (S.sp && i % 4 === 0 && !s['k' + i] && r[3] > .3 && ENT.parts.length < 130) { s['k' + i] = 1; ENT.parts.push({ x: r[0][0] + cam[0], y: r[0][1] + cam[1], z: r[0][2] + cam[2], vx: A[0] * 2, vy: A[1] * 2 + .4, vz: A[2] * 2, g: S.sp > 1 ? 1.5 : 0, t: .45, s: S.sp > 1 ? .04 : .026, c: s.c, gl: 1 }); } q = r; } }
     if (!G.n) return; gl.enable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(false); GFX.setLight([.98, .98, .98]); GFX.tint(0, 0, 0, 0); GFX.dynDraw(G.done(), G.n / 4); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); GFX.setLight([.34, .34, .34]); GFX.draw({ va: GFX.dyn.va, n: G.n / 4 * 6 }, M4.id()); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
@@ -4896,19 +4896,19 @@ const RIG = {
     const cx = { w, s, t, b: Math.sin(t * 1.7) * .012 }, H = pc ? null : R.h; let Q = null, prop = 0, prop2 = 0, hm = 0;
     if (pc) {
       const id = o.held, vk = id ? VK.kind(id) : ''; hm = id ? vk ? 1 : GFX.isFlat(id) ? 2 : 3 : 0;
-      if (sit) { Q = THE.thien(R, o, cx); hm = 0; } else if (o.eatT > 0 && id) Q = THE.an2(R, o, cx); else if (vk === 'torch') Q = THE.duoc(R, o, cx); else if (vk === 'pick' || vk === 'axe' || vk === 'shovel') Q = THE.cong(R, o, cx); else if (ngu && !s) { Q = THE.ngu(R, o, cx); hm = 0; } else if (POLE.has(vk)) Q = THE.canh(R, o, cx, vk, am); else if (vk) Q = s ? THE.kiem(R, o, cx) : THE[am > .5 ? 'kiem' : 'tang'](R, o, cx); else if (id) Q = THE.mon(R, o, cx); else if (s) Q = THE.dam(R, o, cx);
+      if (sit) { Q = THE.thien(R, o, cx); hm = 0; } else if (o.eatT > 0 && id) Q = THE.an2(R, o, cx); else if (vk === 'torch') Q = THE.duoc(R, o, cx); else if (ngu && !s) { Q = THE.ngu(R, o, cx); hm = 0; } else if (vk && VKA.of(id)) Q = VKA.tp(R, o, cx, id, am); else if (id) Q = THE.mon(R, o, cx); else if (s) Q = THE.dam(R, o, cx);
       if (Q && Q.C && vk && !s) Q = { ...Q, C: 0 }; if (o.cT > GFX.time && !sit) { const a = THE.an(R, o, cx); Q = { ...(Q || {}), L: a.L, pl: a.pl, tw: 0 }; }
-      else if (o.mt >= 0 && !s && !sit) Q = { ...(Q || {}), L: R.v(-1, -.2, -.6, -.55), ...(id ? {} : { R: R.v(1, -.2, -.6, -.55) }) };
+      else if (o.mt >= 0 && !s && !sit && !(Q && Q.at)) Q = { ...(Q || {}), L: R.v(-1, -.2, -.6, -.55), ...(id ? {} : { R: R.v(1, -.2, -.6, -.55) }) };
     } else if (H) { prop = H[2]; prop2 = H[4]; Q = THE[H[3]](R, o, cx); const q = o.pq; if (Q.C) { const C = Q.C, u = ease(clamp(q, 0, 1)); Q = u < .02 ? Q : { R: U(Q.R, C.R, u), L: Q.L || C.L ? V3.mix(Q.L || this.free(R, -1, cx, o), C.L || this.free(R, -1, cx, o), u) : null, d: Q.d && C.d ? V3.mix(Q.d, C.d, u) : Q.d, f: Q.f && C.f ? V3.mix(Q.f, C.f, u) : Q.f, hand: Q.hand, tw: (C.tw || 0) * u, arrow: C.arrow && u > .6, pl: u > .5 ? 0 : Q.pl, pr: u > .5 ? 0 : Q.pr, d2: Q.d2 }; } }
     else if (o.pq > .02) { const q = o.pq, r = Math.min(1.6, o.reach || 0) * .62, k2 = s ? Math.sin(Math.min(1, s * 1.15) * 3.14) : 0; Q = { R: V3.mix(this.free(R, 1, cx, o), R.v(1, -.12, -.12 + k2 * .5 + cx.b * 4, -.9 + k2 * .1), q), L: V3.mix(this.free(R, -1, cx, o), R.v(-1, -.12, -.12 - (r > 1.3 ? -.3 : 0) - cx.b * 4, -.9), q) }; }
-    if (!Q) Q = {}; const rh = Q.R || this.free(R, 1, cx, o), lh = Q.L || this.free(R, -1, cx, o); let up = base; const tw = (Q.tw || 0) * (pc || s || o.pq > .3 ? 1 : 0); if (tw || am > .02) up = M4.mul(base, M4.mul(M4.trs(0, 0, 0, tw), M4.rx(-.05 * am)));
+    if (!Q) Q = {}; const rh = Q.R || this.free(R, 1, cx, o), lh = Q.L || this.free(R, -1, cx, o); let up = base; const tw = (Q.tw || 0) * (pc || s || o.pq > .3 ? 1 : 0); if (tw || am > .02 || Q.ln) up = M4.mul(base, M4.mul(M4.trs(0, 0, 0, tw), M4.rx(-.05 * am - (Q.ln || 0))));
     const em = [], D = (g, M, e) => { if (e) em.push([g, M]); else GFX.draw(g, M); };
-    for (const p of m.parts) { if (p.a === 'aa' || p.a === 'ab') continue; let M = up; if (p.a === 'head') M = M4.mul(up, M4.piv(p.p[0] / 16, p.p[1] / 16, p.p[2] / 16, sit ? -.12 : o.pitch || 0, ngu ? -1.02 - tw : (o.hy || 0) - tw * .7)); else if (p.a === 'la' || p.a === 'lb') { if (sit) continue; const r = o.mt >= 0 && pc ? .9 : p.a === 'la' ? w : -w; M = ngu ? M4.mul(base, M4.mul(M4.trs(p.p[0] / 16, p.p[1] / 16, p.p[2] / 16), M4.mul(M4.rz(p.a === 'la' ? -.34 : .34), M4.trs(-p.p[0] / 16, -p.p[1] / 16, -p.p[2] / 16)))) : r ? M4.mul(base, M4.piv(p.p[0] / 16, p.p[1] / 16, p.p[2] / 16, r)) : base; } GFX.draw(far ? p.l || (p.l = GFX.boxes(p.b, 1)) : p.g, M); if (p.e) em.push([p.e, M]); }
+    for (const p of m.parts) { if (p.a === 'aa' || p.a === 'ab') continue; let M = up; if (p.a === 'head') M = M4.mul(up, M4.piv(p.p[0] / 16, p.p[1] / 16, p.p[2] / 16, sit ? -.12 : o.pitch || 0, ngu ? -1.02 - tw : (o.hy || 0) - tw * .7)); else if (p.a === 'la' || p.a === 'lb') { if (sit) continue; const r = o.mt >= 0 && pc ? .9 : p.a === 'la' ? w + (Q.bu || 0) : -w - (Q.bu || 0); M = ngu ? M4.mul(base, M4.mul(M4.trs(p.p[0] / 16, p.p[1] / 16, p.p[2] / 16), M4.mul(M4.rz(p.a === 'la' ? -.34 : .34), M4.trs(-p.p[0] / 16, -p.p[1] / 16, -p.p[2] / 16)))) : r ? M4.mul(base, M4.piv(p.p[0] / 16, p.p[1] / 16, p.p[2] / 16, r)) : base; } GFX.draw(far ? p.l || (p.l = GFX.boxes(p.b, 1)) : p.g, M); if (p.e) em.push([p.e, M]); }
     if (sit) GFX.draw(this.sitGeo(k), M4.mul(base, M4.trs(0, .42, 0)));
     const HR = RIG.ik(up, R.b, rh, Q.pr || [.34, -.5, .8], D), HL = RIG.ik(up, R.a, lh, Q.pl || [-.34, -.5, .8], D), d = Q.d || [0, 1, 0], f = Q.f || [0, 0, -1];
     if (prop) { const M = M4.mul(up, V3.aim(d, f, Q.hand < 0 ? HL : HR, R.s)); GFX.draw(RIG.prop(prop), M); if (prop[0] === 'cung') { if (Q.arrow) { GFX.draw(RIG.prop(['ten']), M4.mul(up, V3.aim(V3.sub(HL, HR), [0, 1, 0], HR, R.s))); this.string(up, M, HR, R.s); } else GFX.draw(RIG.prop(['day']), M); } }
     if (prop2) GFX.draw(RIG.prop(prop2), M4.mul(up, V3.aim(Q.d2 || [0, 1, 0], [0, 0, -1], HL, R.s)));
-    if (hm) { const id = o.held; if (hm === 1) GFX.draw(VK.mk(id), M4.mul(up, V3.aim(d, f, HR, .86))); else if (hm === 2) GFX.draw(GFX.itemGeo(id), M4.mul(up, M4.mul(V3.aim(d, f, HR, 1), M4.trs(0, .17, -.02, .35, PIX ? .46 : .42)))); else GFX.draw(GFX.itemGeo(id), M4.mul(up, M4.trs((HR[0] - 1.2) / 16, (HR[1] + 2.6) / 16, (HR[2] - 2.2) / 16, .5, .3))); }
+    if (hm) { const id = o.held; if (hm === 1) { if (Q.A) VKA.ve(id, Q.A, up, HR, d, f, .86, Q.at || 0, w * .5, Q.gap, Q.ci || 0); else GFX.draw(VK.mk(id), M4.mul(up, V3.aim(d, f, HR, .86))); } else if (hm === 2) GFX.draw(GFX.itemGeo(id), M4.mul(up, M4.mul(V3.aim(d, f, HR, 1), M4.trs(0, .17, -.02, .35, PIX ? .46 : .42)))); else GFX.draw(GFX.itemGeo(id), M4.mul(up, M4.trs((HR[0] - 1.2) / 16, (HR[1] + 2.6) / 16, (HR[2] - 2.2) / 16, .5, .3))); }
     if (em.length) { GFX.setLight([1.25, 1.25, 1.25]); for (const [g, M] of em) GFX.draw(g, M); GFX.setLight(L); }
     if (this.extra) this.extra(k, o, up, base, m, R, L, dist, HL, HR); GFX.tint(0, 0, 0, 0);
   };
@@ -4934,8 +4934,6 @@ const RIG = {
 }
 /* các mốc chuyển động: [thời điểm, dời x, y, z, ngửa/gập, nghiêng, xoay] */
 const VUNG = {
-  kiem: [[[0, 0, 0, 0, 0, 0, 0], [.18, .1, .2, .04, .5, -.6, .1], [.44, -.46, -.03, -.2, -.8, 1.3, -.2], [.62, -.46, -.09, -.1, -.62, 1.45, -.2], [1, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0], [.18, -.42, .06, .02, .1, 1.35, 0], [.44, .16, .02, -.22, -.6, -.8, .3], [.62, .2, -.06, -.1, -.4, -.95, .3], [1, 0, 0, 0, 0, 0, 0]], [[0, 0, 0, 0, 0, 0, 0], [.2, .1, -.02, .12, .1, -.5, 0], [.42, -.22, .1, -.42, -1.05, .25, 0], [.6, -.2, .08, -.36, -1, .25, 0], [1, 0, 0, 0, 0, 0, 0]]],
-  bo: [[0, 0, 0, 0, 0, 0, 0], [.34, .03, .22, .1, .85, -.08, 0], [.54, -.13, -.08, -.26, -1.2, .14, 0], [.64, -.12, -.03, -.2, -1.02, .12, 0], [1, 0, 0, 0, 0, 0, 0]],
   day: [[0, 0, 0, 0, 0, 0, 0], [.34, -.17, .09, -.26, -.45, .1, 0], [1, 0, 0, 0, 0, 0, 0]], dam: [[0, 0, 0, 0, 0, 0, 0], [.16, .05, -.03, .14, .1, 0, 0], [.42, -.3, .2, -.46, -.25, .5, 0], [.56, -.28, .18, -.4, -.2, .45, 0], [1, 0, 0, 0, 0, 0, 0]],
   at(K, s) { let i = 1; while (i < K.length - 1 && K[i][0] < s) i++; const a = K[i - 1], b = K[i], u = ease(clamp((s - a[0]) / (b[0] - a[0]), 0, 1)); return [1, 2, 3, 4, 5, 6].map(j => a[j] + (b[j] - a[j]) * u); },
 };
@@ -4956,8 +4954,8 @@ LOOP.hand = function () {
   /* quán tính khi xoay người, rơi, nhảy */
   S.sx = lerp(S.sx, clamp(wrap(P.yaw - S.yaw) / dt * .016, -.1, .1), Math.min(1, dt * 9)); S.sy = lerp(S.sy, clamp((P.pitch - S.pit) / dt * .016, -.08, .08), Math.min(1, dt * 9)); S.yaw = P.yaw; S.pit = P.pitch; S.vy = lerp(S.vy, clamp(-P.vy * .009, -.09, .09), Math.min(1, dt * 8));
   /* đồng hồ vung tay riêng để động tác luôn trọn vẹn */
-  if (P.swingN !== S.n) { S.n = P.swingN; if (!S.a || S.a > .66) { S.a = .001; S.cb++; S.c3 = VK.combo % 3; } else S.q = 1; } const two = k === 'pick' || k === 'axe' || k === 'shovel' || k === 'dao';
-  if (S.a) { S.a += dt * (k === 'pick' || k === 'axe' || k === 'shovel' ? 3 : k === 'chuy' ? 2.5 : k === 'doan' ? 4.4 : POLE.has(k) ? 2.8 : k ? 3.3 : 3.6); if (S.a >= 1) { S.a = S.q ? .001 : 0; if (S.q) { S.cb++; S.c3 = VK.combo % 3; } S.q = 0; } } S.lh = lerp(S.lh, two && (S.a || P.dig) ? 1 : 0, Math.min(1, dt * 11));
+  if (P.swingN !== S.n) { S.n = P.swingN; if (!S.a || S.a > .66) { S.a = .001; S.cb++; S.go = 1; } else S.q = 1; } const VA = k && k !== 'torch' ? VKA.of(id) : null, two = VA && VA.lm === 'd';
+  if (S.a) { S.a += dt * (VA ? VA.sp : 3.6); if (S.a >= 1) { S.a = S.q ? .001 : 0; if (S.q) { S.cb++; S.go = 1; } S.q = 0; } } if (S.go) { S.go = 0; S.ci = VA && VA.cu ? (S.ci || 0) + 1 : VK.combo; } S.lh = lerp(S.lh, two && (S.a || P.dig) ? 1 : 0, Math.min(1, dt * 11));
   if (S.id !== id) { S.id = id; if (!ea) S.eq = now; } const eq = clamp((now - S.eq) / .26, 0, 1), dn = (1 - eq) ** 2 * -.55, run = Math.hypot(P.vx, P.vz) > 5.2 && P.ground ? 1 : 0; S.rn = lerp(S.rn || 0, run, Math.min(1, dt * 6));
   const A = P.bobA, bx = Math.sin(P.bob) * .024 * A * (1 + S.rn * .8), by = -Math.abs(Math.cos(P.bob)) * .028 * A * (1 + S.rn * .6), br = Math.sin(now * 1.6) * .007, B = [sx + bx - S.sx, (nar ? -.43 : -.37) + by + br + dn + S.vy - S.sy - S.rn * .02, -1.02], T = (x, y, q) => M4.trs(x, y, q), mul = (...a) => a.reduce((p, q) => M4.mul(p, q)), rol = Math.sin(P.bob) * .03 * A - S.sx * 1.6, ER = [sx + .2, -1.05, -.26], EL = [-sx - .2, -1.05, -.26];
   const castT = clamp((P.cT || 0) - now, 0, .6), ngk = P.flyT > 0 && P.mt < 0 && !P.thien && !S.a, cu = castT > 0 ? Math.min(1, (.6 - castT) / .12, castT / .2) : ngk ? 1 : 0;
@@ -4971,14 +4969,9 @@ LOOP.hand = function () {
     if ((g || S.a && !rt) && !cu) { const e = rt ? [0, 0, 0, 0, 0, 0] : w, L = [-B[0] + bx * 2 - S.sx * 2 - e[0] * sx / .5 + .06, B[1] - .04 + (g ? .07 : 0) + e[1] - (g ? 0 : (1 - Math.min(1, S.a * 6, (1 - S.a) * 6)) * .5), B[2] + e[2]]; left(L, -.35 + e[3], -.5, -.3 + rol - e[4]); } return;
   }
   if (!k && !GFX.isFlat(id)) { const m = S.a ? VUNG.at(VUNG.day, S.a) : [0, 0, 0, 0, 0, 0], H = [B[0] + m[0], B[1] + m[1], B[2] + m[2]], M = mul(T(...H), M4.rz(rol + m[4]), M4.rx(m[3])), s = nar ? .22 : .29; this.fore(S, [H[0] + .03, H[1] - s * .62, H[2] + .05], ER, z * .95); GFX.draw(S.O, mul(M, T(.02, -s * .56, .02), M4.rx(-.1), M4.trs(0, 0, 0, .55, z))); GFX.draw(GFX.itemGeo(id), mul(M, M4.trs(-.02, .02, 0, .72, s))); return; }
-  if (POLE.has(k)) { /* vũ khí dài: hai tay cùng nắm cán */
-    const K = CONT3[k] || CONT3.bong, q = CONT3.at(K[(S.cb || 0) % K.length], S.a || 0), e = S.a ? 1 : 0, a0 = K[0][0], u = z * (k === 'chuy' ? 1.02 : .94), W1 = nar ? .5 : .78, H = [B[0] + (q.h[0] - a0[1]) * W1 + (nar ? .03 : -.02), B[1] + (q.h[1] - a0[2]) * (q.h[1] > a0[2] ? .3 : .62) - .1 + S.rn * .02, B[2] + (q.h[2] - a0[3]) * (q.h[2] > a0[3] ? .16 : .5) + .02], d = V3.n([q.d[0] * (nar ? .82 : 1), q.d[1] + rol * .4 - (1 - eq) * .8 + br, q.d[2]]), C = V3.add(H, d, 6 * u / 16), L = V3.add(H, d, 10.5 * u / 16), f = Math.abs(d[1]) > .75 ? [0, 0, -1] : [0, -1, 0], M = V3.aim(d, f, C.map(v => v * 16), u), hd = (P0, g) => GFX.draw(g, V3.aim(d, f, P0.map(v => v * 16), z * .92));
-    this.fore(S, H, ER, z * .92); hd(H, S.R); if (!cu) { this.fore(S, L, [EL[0] + .1, EL[1], EL[2]], z * .9); hd(L, S.L); } GFX.draw(VK.mk(id), M); return;
-  }
-  let g = [.02, -.02, .02], rz = .3, rx = -.42, ry = 1.05, m = [0, 0, 0, 0, 0, 0]; const sty = k && VK.STY[k]; if (sty) { if (S.a) m = VUNG.at(sty.ov ? VUNG.bo : VUNG.kiem[S.c3 || 0], S.a); } else { rz = .12; rx = -.2; ry = k === 'torch' ? .4 : .5; if (S.a) m = VUNG.at(VUNG.day, S.a); }
-  const kx = sty && !sty.ov ? sx / .5 : 1, H = [B[0] + g[0] + m[0] * kx, B[1] + g[1] + m[1], B[2] + g[2] + m[2]], M = mul(T(...H), M4.rz(rz + rol + m[4] + S.rn * .12), M4.rx(rx + m[3] - S.rn * .1 + (1 - eq) * .5)); this.fore(S, H, ER, z * .92); GFX.draw(S.R, mul(M, M4.trs(0, 0, 0, .35 + m[5], z * .92)));
-  if (S.lh > .03 && !cu) { const y = -.135 * z / .5, P2 = [M[12] + M[4] * y, M[13] + M[5] * y, M[14] + M[6] * y], u = ease(clamp(S.lh, 0, 1)), Q = V3.mix([-sx * .7, -1, -.8], P2, u); this.fore(S, Q, EL, z * .9); GFX.draw(S.L, mul(T(Q[0] - H[0], Q[1] - H[1], Q[2] - H[2]), M, M4.trs(0, 0, 0, -.5, z * .9))); }
-  if (k) GFX.draw(VK.mk(id), mul(M, M4.trs(0, 0, 0, ry + m[5], z * (nar && sty && !sty.ov ? .82 : 1)))); else GFX.draw(GFX.itemGeo(id), mul(M, M4.trs(0, .135 * z / .5, -.03, .28, nar ? .27 : .34)));
+  if (VA) return VKA.fp(S, id, { B, z, nar, eq, br, rol, EL, ER, cu, sx });
+  const m = S.a ? VUNG.at(VUNG.day, S.a) : [0, 0, 0, 0, 0, 0], H = [B[0] + .02 + m[0], B[1] - .02 + m[1], B[2] + .02 + m[2]], M = mul(T(...H), M4.rz(.12 + rol + m[4] + S.rn * .12), M4.rx(-.2 + m[3] - S.rn * .1 + (1 - eq) * .5)); this.fore(S, H, ER, z * .92); GFX.draw(S.R, mul(M, M4.trs(0, 0, 0, .35 + m[5], z * .92)));
+  if (k) GFX.draw(VK.mk(id), mul(M, M4.trs(0, 0, 0, (k === 'torch' ? .4 : .5) + m[5], z))); else GFX.draw(GFX.itemGeo(id), mul(M, M4.trs(0, .135 * z / .5, -.03, .28, nar ? .27 : .34)));
 };
 PROP.linh = () => [[-1, -1, -1, 2, 2, 2, '#ffffff'], [-1.7, -.4, -.4, 3.4, .8, .8, '#ffffff'], [-.4, -1.7, -.4, .8, 3.4, .8, '#ffffff'], [-.4, -.4, -1.7, .8, .8, 3.4, '#ffffff']];
 {
@@ -5345,7 +5338,7 @@ const MINH = { x: 0, y: 0, z: 0, walk: 0, amp: 0, hurt: 0, hy: 0, t: 0 };
   const r0 = ENT.render; ENT.render = function () {
     r0.call(this); if (!G.playing || P.dead) return; if (P.tpv < .15 || P.tpd < .7) { if (P.flyT > 0 && P.mt < 0) this.kiemChan(P.x, P.y - P.stepY, P.z, P.yaw, 1); return; }
     const o = MINH, dt = clamp(GFX.time - o.t, 0, .05), v = Math.hypot(P.vx, P.vz); o.t = GFX.time; o.walk += v * dt * 3; o.amp = lerp(o.amp, P.ground || P.swim ? Math.min(.9, v * .2) : .25, Math.min(1, dt * 10)); let dy = P.yaw - (o.yaw === undefined ? P.yaw : o.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.yaw = P.yaw - clamp(dy, -.7, .7) * (1 - Math.min(1, dt * (v > .5 || P.swing ? 12 : 3))); o.hy = clamp(Math.atan2(Math.sin(P.yaw - o.yaw), Math.cos(P.yaw - o.yaw)), -.7, .7);
-    const ea = P.eat > 0 && LOOP.hs.eatId; Object.assign(o, { pitch: clamp(P.pitch, -.9, .9), swing: P.swing, dig: P.dig ? 1 : 0, held: ea || P.shown(), eatT: ea ? 1 : 0, cT: P.cT, hurt: P.hurtT, thien: P.thien, ngu: P.flyT > 0 && P.mt < 0, mt: P.mt, wp: P.eq.wp ? P.eq.wp.id : 0, lv: P.lv, cb: LOOP.hs.cb, me: 1 }); this.drawModel(`${SHIRTS[G.shirt]}|${P.lookK()}`, P.x, P.y - P.stepY + (P.mt >= 0 && MOUNTS[P.mt] ? MOUNTS[P.mt][9] - .05 : 0), P.z, o.yaw, o);
+    const ea = P.eat > 0 && LOOP.hs.eatId; Object.assign(o, { pitch: clamp(P.pitch, -.9, .9), swing: P.swing, dig: P.dig ? 1 : 0, held: ea || P.shown(), eatT: ea ? 1 : 0, cT: P.cT, hurt: P.hurtT, thien: P.thien, ngu: P.flyT > 0 && P.mt < 0, mt: P.mt, wp: P.eq.wp ? P.eq.wp.id : 0, lv: P.lv, cb: VK.combo, me: 1 }); this.drawModel(`${SHIRTS[G.shirt]}|${P.lookK()}`, P.x, P.y - P.stepY + (P.mt >= 0 && MOUNTS[P.mt] ? MOUNTS[P.mt][9] - .05 : 0), P.z, o.yaw, o);
   };
   Object.assign(PROP, {
     vong: () => Array.from({ length: 20 }, (_, i) => { const a = i / 20 * 6.283, r = i % 5 ? 9 : 9.8; return [Math.cos(a) * r - .5, Math.sin(a) * r - .5, -.3, 1, 1, .6, '#ffffff']; }).concat(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * 6.283; return [Math.cos(a) * 7 - .35, Math.sin(a) * 7 - .35, -.2, .7, .7, .4, '#ffffff']; })),
@@ -6512,36 +6505,209 @@ const POLE = new Set(['bong', 'thuong', 'dai', 'chuy']);
 }
 
 /* ---------- thế hai tay cho vũ khí dài ---------- */
-/* khung hình: [lúc, tay phải x,y,z (theo sải tay), hướng cán x,y,z] */
-const CONT3 = {
-  bong: [
-    [[0, .1, -.62, -.42, -.55, .5, -.66], [.24, .3, .02, -.1, .72, .55, .42], [.5, -.42, -.36, -.62, -.92, .02, -.38], [.66, -.5, -.42, -.5, -.86, .0, .5], [1, .1, -.62, -.42, -.55, .5, -.66]],
-    [[0, .1, -.62, -.42, -.55, .5, -.66], [.26, .02, .2, -.2, -.1, .72, .69], [.5, -.1, -.3, -.72, -.06, -.34, -.94], [.64, -.1, -.34, -.7, -.06, -.3, -.95], [1, .1, -.62, -.42, -.55, .5, -.66]],
-    [[0, .1, -.62, -.42, -.55, .5, -.66], [.16, .0, -.3, -.6, -1, .1, -.1], [.3, -.1, -.26, -.62, 0, -1, -.16], [.44, -.16, -.26, -.62, 1, .1, -.1], [.58, -.1, -.24, -.66, .1, 1, -.2], [.78, -.1, -.3, -.86, -.12, .02, -1], [1, .1, -.62, -.42, -.55, .5, -.66]]],
-  thuong: [
-    [[0, .06, -.6, -.3, -.3, .24, -.92], [.28, .16, -.52, .18, -.2, .06, -.98], [.46, -.1, -.4, -.8, -.08, .04, -1], [.6, -.1, -.4, -.76, -.08, .04, -1], [1, .06, -.6, -.3, -.3, .24, -.92]],
-    [[0, .06, -.6, -.3, -.3, .24, -.92], [.28, .18, -.66, .14, -.2, .42, -.88], [.46, -.08, -.3, -.78, -.06, .3, -.95], [.6, -.08, -.3, -.74, -.06, .28, -.96], [1, .06, -.6, -.3, -.3, .24, -.92]],
-    [[0, .06, -.6, -.3, -.3, .24, -.92], [.24, .3, -.1, -.1, .8, .3, -.5], [.5, -.4, -.4, -.6, -.9, .0, -.44], [.64, -.44, -.42, -.52, -.95, 0, -.2], [1, .06, -.6, -.3, -.3, .24, -.92]]],
-  dai: [
-    [[0, .1, -.66, -.36, -.46, .62, -.64], [.26, .34, .06, -.06, .8, .5, .34], [.5, -.42, -.34, -.62, -.94, -.06, -.34], [.66, -.5, -.42, -.46, -.8, -.1, .58], [1, .1, -.66, -.36, -.46, .62, -.64]],
-    [[0, .1, -.66, -.36, -.46, .62, -.64], [.26, -.42, .02, -.36, -.9, .42, .1], [.5, .16, -.36, -.66, .84, -.02, -.54], [.66, .26, -.42, -.5, .95, -.06, .1], [1, .1, -.66, -.36, -.46, .62, -.64]],
-    [[0, .1, -.66, -.36, -.46, .62, -.64], [.3, .0, .3, -.16, .05, .7, .71], [.52, -.1, -.32, -.72, -.05, -.42, -.9], [.66, -.1, -.36, -.7, -.05, -.38, -.92], [1, .1, -.66, -.36, -.46, .62, -.64]]],
-  chuy: [
-    [[0, .12, -.7, -.34, -.3, .72, -.62], [.34, .1, .3, .0, .2, .62, .76], [.54, -.12, -.36, -.72, -.05, -.4, -.92], [.68, -.12, -.4, -.7, -.05, -.36, -.93], [1, .12, -.7, -.34, -.3, .72, -.62]],
-    [[0, .12, -.7, -.34, -.3, .72, -.62], [.32, .4, -.1, .04, .92, .3, .25], [.54, -.4, -.36, -.6, -.9, -.04, -.44], [.68, -.44, -.42, -.5, -.88, -.06, .46], [1, .12, -.7, -.34, -.3, .72, -.62]]],
-  at(K, s) { let i = 1; while (i < K.length - 1 && K[i][0] < s) i++; const a = K[i - 1], b = K[i], u = ease(clamp((s - a[0]) / (b[0] - a[0]), 0, 1)), m = [1, 2, 3, 4, 5, 6].map(j => a[j] + (b[j] - a[j]) * u); return { h: m.slice(0, 3), d: V3.n(m.slice(3)) }; },
-};
 Object.assign(THE, {
-  /* người chơi và bạn bè cầm vũ khí dài: đứng thì chống, chạy thì cắp chéo, đánh thì hai tay */
-  canh(R, o, c, vk, am) {
-    const K = CONT3[vk] || CONT3.bong, s = c.s; if (s) { const q = CONT3.at(K[(o.cb || 0) % K.length], s), h = R.v(1, ...q.h), e = q.d; return { R: h, d: e, f: Math.abs(e[1]) > .6 ? [0, 0, -1] : [0, -1, -.2], L: V3.add(h, e, R.A * .52), tw: clamp(-e[0] * .34 * Math.sin(s * 3.14), -.4, .4) }; }
-    if (am > .5) { const l = c.w * .06, d = V3.n([-.5, .34 + l, -.8]), h = R.v(1, .02, -.66 + c.b, -.12 + l); return { R: h, d, f: [-.2, -1, -.2], L: V3.add(h, d, R.A * .62), tw: -.2 }; }
-    const l = c.w * .14; return vk === 'chuy' ? this.vaiC(R, o, c) : { R: R.v(1, .2, -.52 + c.b, -.5 - l), d: [.03, 1, -.05 - l * .4], f: [0, 0, -1], L: R.v(-1, -.12, -.74, .34), pl: [-.7, -.1, 1] };
-  },
   vaiC(R, o, c) { return { R: R.v(1, .02, -.5 + c.b, -.42), d: [.08, .7, .7], f: [0, -.6, .8] }; },
   /* ngự kiếm: đứng nghiêng, một tay kiếm chỉ dẫn hướng, một tay chắp sau lưng */
   ngu(R, o, c) { const q = Math.sin(c.t * 2.2) * .03; return { R: R.v(1, .5, -.06 + q, -.78), d: [0, .2, -1], f: [0, 1, 0], pr: [.6, -.8, .1], L: R.v(-1, -.2, -.66, .4), pl: [-.8, -.1, 1], tw: -.36 }; },
 });
+</script>
+<script>/* js/hoatvk.js */
+'use strict';
+/* VẠN YÊU GIỚI – mỗi loại vũ khí một thế cầm, một bộ chiêu, một kiểu vệt chém và tiếng riêng.
+   Góc nhìn thứ nhất và người khác nhìn vào dùng chung một bộ khung hình nên luôn khớp nhau. */
+const VKA = {
+  /* khung hình: [lúc, tay phải x,y,z (theo sải tay, tính từ vai phải), hướng cán x,y,z, hướng lưỡi x,y,z]; x phải, y lên, -z trước mặt
+     sp tốc độ · gr chỗ nắm trên cán · l tay trái cách tay phải bao nhiêu dọc cán · lm 'h' luôn hai tay, 'd' chỉ khi đánh
+     fp thế nghỉ góc nhìn thứ nhất · dung/chay thế đứng, thế chạy của thân · K các chiêu nối nhau */
+  T: {
+    kiem: { sp: 3.3, fp: [-.26, .85, -.45, -.8, -.2, -.6], thu: [.06, -.56, -.5, -.18, .74, -.65, 0, -.6, -.8], K: [
+      { k: [[.2, .28, .3, -.1, .42, .8, .42, -.4, .4, -.8], [.44, -.6, -.46, -.74, -.78, -.3, -.58, -.7, -.7, .1], [.6, -.7, -.58, -.6, -.92, -.42, -.2, -.6, -.7, .4]], tr: [{ ph: -2.45 }], tw: .34, L: [.3, -.5, .1] },
+      { k: [[.2, -.72, -.1, -.4, -.93, .3, -.06, .2, 0, -.95], [.44, .24, -.3, -.78, .74, .04, -.68, .8, -.1, .6], [.6, .36, -.34, -.6, .95, .06, -.26, .5, -.1, .86]], tr: [{ ph: -.1 }], tw: -.36, L: [.34, -.35, .1] },
+      { k: [[.24, .2, -.42, .04, -.12, .08, -1, 0, -1, 0], [.42, -.34, -.16, -1, -.08, .04, -1, 0, -1, 0], [.58, -.32, -.18, -.95, -.08, .04, -1, 0, -1, 0]], tr: [{ m: 'dam', l: 2.7, w: .13 }], tw: .3, bu: .5, L: [.55, -.12, .5], snd: 'dam' }] },
+    /* kiếm trừ yêu, kiếm gỗ đào, tiên kiếm: múa kiếm hoa, xoay trọn vòng */
+    tien: { sp: 3, fp: [-.24, .88, -.42, -.8, -.2, -.6], thu: [.06, -.52, -.52, -.12, .82, -.56, 0, -.56, -.82], K: [
+      { k: [[.14, .16, -.18, -.4, .14, .3, .94, 0, .94, -.3], [.27, .12, -.46, -.34, .1, -1, .1, 0, .1, 1], [.44, -.2, -.24, -.86, -.12, .2, -.97, 0, .97, .2], [.62, -.22, .06, -.74, -.2, .92, -.34, 0, .34, .92]], tr: [{ m: 'vong', p: 'd' }, { ph: 1.5, dl: .1, r: .92 }], tw: .22, L: [.4, -.2, .3], snd: 'vong' },
+      { k: [[.2, .42, -.1, -.3, .92, .3, .24, -.3, 0, -.95], [.42, -.4, -.24, -.82, -.6, .02, -.8, -.8, 0, .6], [.56, -.62, -.3, -.52, -.98, .06, .16, .1, 0, 1]], tr: [{ ph: 3.06 }], tw: .42, L: [.5, -.2, .3] },
+      { k: [[.2, -.5, -.1, -.3, -.6, .74, .3, .3, .4, -.8], [.34, .1, -.3, -.2, .3, .3, -.9, .7, 0, .3], [.5, -.3, -.1, -1, -.06, .06, -1, 0, -1, 0], [.62, -.3, -.12, -.96, -.06, .06, -1, 0, -1, 0]], tr: [{ ph: .2, r: .7 }, { m: 'dam', l: 3.1, w: .12, dl: .1, sao: 1 }], tw: .26, bu: .5, L: [.55, -.05, .5], snd: 'dam' }] },
+    /* đại đao: lưỡi nặng, đứng vác vai, đánh hai tay */
+    dao: { sp: 2.75, l: -3.8, lm: 'd', fp: [-.3, .84, -.46, -.8, -.2, -.6], thu: [0, -.5, -.44, .06, .72, .69, 0, -.6, .8], K: [
+      { k: [[.32, -.12, .46, -.2, .06, .62, .78, 0, .78, -.62], [.5, -.32, -.42, -.8, -.08, -.3, -.95, 0, -.95, .3], [.68, -.32, -.44, -.76, -.08, -.26, -.96, 0, -.96, .26]], tr: [{ ph: -1.52, ov: 1, w: 1.15 }], tw: .2, bu: .34, ng: .14 },
+      { k: [[.3, .36, -.16, -.1, .92, .28, .26, -.2, 0, -.97], [.5, -.46, -.34, -.74, -.72, -.04, -.7, -.7, -.05, .7], [.68, -.56, -.38, -.46, -.96, -.02, .26, .2, 0, .97]], tr: [{ ph: 3.02, w: 1.1 }], tw: .46, bu: .3 },
+      { k: [[.3, -.6, -.6, -.36, -.82, -.5, .1, .2, -.5, -.8], [.5, .16, -.18, -.76, .5, .42, -.76, .6, .7, .3], [.68, .3, .26, -.4, .52, .84, .02, .2, -.1, .95]], tr: [{ ph: .72, w: 1.05 }], tw: -.4, bu: -.3 }] },
+    /* đoản kiếm: tay thấp, đâm rất nhanh */
+    doan: { sp: 4.4, z: 1.1, fp: [-.42, .4, -.82, -.5, -.7, -.2], thu: [.04, -.78, -.36, -.04, -.12, -1, 0, -1, .1], cm: [-.06, -.5, -.56, -.2, .24, -.95, 0, -1, -.2], K: [
+      { k: [[.2, .1, -.5, -.02, -.12, .1, -1, 0, -1, 0], [.42, -.34, -.2, -1, -.1, .08, -1, 0, -1, 0], [.56, -.32, -.24, -.92, -.1, .08, -1, 0, -1, 0]], tr: [{ m: 'dam', l: 1.9, w: .1 }], tw: .3, bu: .34, L: [-.12, -.34, -.45], snd: 'dao' },
+      { k: [[.2, .24, -.2, -.44, .74, .3, -.6, -.6, 0, -.8], [.42, -.62, -.3, -.7, -.8, -.06, -.6, -.6, -.1, .8], [.56, -.66, -.34, -.56, -.95, -.06, -.3, -.3, 0, .95]], tr: [{ ph: 2.86, r: .85 }], tw: .36, L: [-.12, -.34, -.45] },
+      { k: [[.24, .02, .4, -.36, -.02, .3, -.95, 0, -.95, -.3], [.44, -.28, -.28, -.84, -.1, -.62, -.78, 0, -.78, .62], [.58, -.28, -.34, -.8, -.1, -.6, -.8, 0, -.8, .6]], tr: [{ ph: -1.4, ov: 1, r: .85 }, { m: 'dam', l: 1.7, w: .08, dl: .05 }], tw: .22, ng: .16, L: [-.12, -.34, -.45], snd: 'dao' }] },
+    /* phán quan bút: điểm huyệt hai lần, múa bút, xoáy đâm */
+    but: { sp: 3.6, z: 1.06, fp: [-.34, .7, -.64, -.6, -.4, -.6], thu: [-.14, -.42, -.56, -.36, .86, -.36, 0, -.4, -.9], K: [
+      { k: [[.14, .1, -.36, -.16, -.16, .16, -1, 0, -1, 0], [.28, -.36, -.12, -.98, -.1, .14, -1, 0, -1, 0], [.42, .02, -.4, -.36, -.14, -.02, -1, 0, -1, 0], [.56, -.24, -.34, -1, -.06, -.06, -1, 0, -1, 0], [.68, -.24, -.34, -.95, -.06, -.06, -1, 0, -1, 0]], tr: [{ m: 'dam', l: 2, w: .07, sao: 1 }, { m: 'dam', l: 2.2, w: .08, sao: 1, dl: .08, lx: .12, ly: -.14 }], tw: .2, L: [-.3, -.5, .3], snd: 'dao' },
+      { k: [[.18, -.6, .12, -.62, -.6, .6, -.5, .7, 0, -.6], [.34, .16, .06, -.84, .5, .34, -.8, .6, -.6, .3], [.48, -.56, -.36, -.8, -.6, -.1, -.8, -.6, -.6, .3], [.62, .1, -.44, -.8, .34, -.16, -.92, .9, 0, .3]], tr: [{ m: 'muc' }], tw: -.12, L: [-.3, -.5, .3], snd: 'but' },
+      { k: [[.24, .22, -.42, .04, -.16, .1, -1, 0, -1, 0], [.34, -.02, -.3, -.5, -.12, .08, -1, 1, 0, 0], [.46, -.32, -.18, -1, -.08, .04, -1, 0, 1, 0], [.6, -.32, -.18, -.95, -.08, .04, -1, -1, 0, 0]], tr: [{ m: 'dam', l: 2.6, w: .12, xo: 1 }], tw: .3, bu: .44, L: [.4, -.3, .4], snd: 'dam' }] },
+    /* thiết phiến: mặt quạt đẩy gió; chiêu hai gập quạt điểm tới */
+    phien: { sp: 3.1, fp: [-.24, .95, -.18, .3, .1, -.95], thu: [-.2, -.36, -.56, -.4, .88, -.2, 0, -.2, -1], quat: 1, K: [
+      { k: [[.22, .4, -.12, -.4, .7, .62, -.2, -.6, .3, -.74], [.46, -.56, -.2, -.76, -.62, .5, -.6, -.86, -.1, .5], [.62, -.66, -.26, -.62, -.86, .42, -.2, -.6, 0, .8]], tr: [{ m: 'gio', ph: Math.PI }], tw: .34, L: [.2, -.5, .3], snd: 'quat' },
+      { k: [[.24, .16, -.42, .02, -.12, .1, -1, 0, -1, 0], [.42, -.32, -.16, -1, -.08, .06, -1, 0, -1, 0], [.56, -.3, -.2, -.94, -.08, .06, -1, 0, -1, 0]], gap: 1, tr: [{ m: 'dam', l: 2.2, w: .1, sao: 1 }], tw: .28, bu: .4, L: [.5, -.2, .4], snd: 'dao' },
+      { k: [[.28, -.06, .5, -.34, -.04, .84, .5, 0, .5, -.84], [.5, -.24, -.22, -.9, -.06, .5, -.86, 0, -.86, -.5], [.66, -.24, -.28, -.84, -.06, .3, -.95, 0, -.95, -.3]], tr: [{ m: 'gio', ph: -1.571, to: 1 }], tw: .16, ng: .12, bu: .3, L: [.3, -.3, .4], snd: 'quat' }] },
+    /* cửu tiết tiên: cán ngắn, chín đốt mềm vút theo sau tay */
+    roi: { sp: 2.7, fp: [-.42, .72, -.5, -.5, -.2, -.8], thu: [.12, -.62, -.42, -.05, .5, -.86, 0, -.8, -.5], day: 1, K: [
+      { k: [[.28, .12, .46, .06, .1, .5, .86, 0, .8, -.5], [.44, -.16, -.02, -.84, -.05, .1, -1, 0, -1, -.1], [.62, -.18, -.24, -.86, -.05, -.2, -.98, 0, -1, .2]], tr: [{ ph: -1.571, ov: 1 }, { m: 'roi', dl: .07 }], tw: .24, bu: .3, L: [.36, -.3, .3], snd: 'roi' },
+      { k: [[.28, .42, -.06, -.1, .8, .36, .5, -.6, 0, -.8], [.46, -.2, -.2, -.84, -.24, .04, -.97, -.9, 0, .3], [.64, -.62, -.26, -.62, -.94, .02, -.3, -.3, 0, .9]], tr: [{ ph: 3.04 }, { m: 'roi', dl: .07 }], tw: .42, bu: .3, L: [.36, -.3, .3], snd: 'roi' },
+      { k: [[.12, .1, .44, -.24, .8, .5, -.3, 0, 0, -1], [.22, 0, .5, -.1, .1, .5, .9, 0, 0, -1], [.32, -.1, .48, -.2, -.85, .5, 0, 0, 0, -1], [.44, 0, .46, -.34, .1, .5, -.86, 0, -1, 0], [.56, -.2, -.02, -.88, -.05, .02, -1, 0, -1, 0], [.7, -.2, -.22, -.86, -.05, -.2, -.98, 0, -1, 0]], tr: [{ m: 'vong', p: 'n' }, { ph: -1.571, ov: 1, dl: .1 }, { m: 'roi', dl: .18 }], tw: .2, bu: .36, L: [.4, -.2, .3], snd: 'roi2' }] },
+    /* côn: quét, bổ, hoa côn rồi chọc */
+    bong: { sp: 2.8, gr: 6, l: 10.5, lm: 'h', fp: [-.55, .5, -.66, 0, -1, 0], ch: 1, K: [
+      { k: [[.24, .3, .02, -.1, .72, .55, .42, -1, 0, 0], [.5, -.42, -.36, -.62, -.92, .02, -.38, -.4, 0, .9], [.66, -.5, -.42, -.5, -.86, 0, .5, .5, 0, .86]], tr: [{ ph: 3.06 }], tw: .34, bu: .24 },
+      { k: [[.26, .02, .2, -.2, -.1, .72, .69, 0, .7, -.7], [.5, -.1, -.3, -.72, -.06, -.34, -.94, 0, -.94, .34], [.64, -.1, -.34, -.7, -.06, -.3, -.95, 0, -.95, .3]], tr: [{ ph: -1.571, ov: 1 }], tw: .1, bu: .34, ng: .12 },
+      { k: [[.16, 0, -.3, -.6, -1, .1, -.1, 0, 0, -1], [.3, -.1, -.26, -.62, 0, -1, -.16, 0, 0, -1], [.44, -.16, -.26, -.62, 1, .1, -.1, 0, 0, -1], [.58, -.1, -.24, -.66, .1, 1, -.2, 0, 0, -1], [.76, -.1, -.3, -.88, -.12, .02, -1, 0, -1, 0]], tr: [{ m: 'vong', p: 't' }, { m: 'dam', l: 3, w: .16, dl: .16 }], tw: .1, bu: .4, snd: 'vong' }] },
+    /* thương: đâm thẳng, đâm bồi lên cao, quét gạt */
+    thuong: { sp: 2.9, gr: 6, l: 10.5, lm: 'h', fp: [-.3, .24, -.92, 0, -1, 0], ch: 1, K: [
+      { k: [[.28, .16, -.52, .18, -.2, .06, -.98, 0, -1, 0], [.44, -.1, -.4, -.84, -.08, .04, -1, 0, -1, 0], [.6, -.1, -.4, -.78, -.08, .04, -1, 0, -1, 0]], tr: [{ m: 'dam', l: 3.6, w: .16 }], tw: .3, bu: .56, snd: 'dam' },
+      { k: [[.16, .06, -.56, .02, -.2, -.08, -.98, 0, -1, 0], [.3, -.08, -.5, -.66, -.1, -.14, -1, 0, -1, 0], [.42, .14, -.56, .08, -.18, .3, -.94, 0, -1, 0], [.58, -.08, -.26, -.84, -.06, .26, -.96, 0, -1, 0], [.7, -.08, -.28, -.78, -.06, .26, -.96, 0, -1, 0]], tr: [{ m: 'dam', l: 2.8, w: .11, ly: -.2 }, { m: 'dam', l: 3.5, w: .15, dl: .12, ly: .26 }], tw: .26, bu: .5, snd: 'dam2' },
+      { k: [[.24, .3, -.1, -.1, .8, .3, -.5, -.5, 0, -.8], [.5, -.4, -.4, -.6, -.9, 0, -.44, -.44, 0, .9], [.64, -.44, -.42, -.52, -.95, 0, -.2, -.2, 0, .95]], tr: [{ ph: 3.06, w: 1.6 }], tw: .4, bu: .3 }] },
+    /* yển nguyệt đao: lưỡi lớn đi trước, quét rộng cả người */
+    yen: { sp: 2.6, gr: 6, l: 10.5, lm: 'h', fp: [-.46, .62, -.64, -.5, -.6, -.6], ch: 1, K: [
+      { k: [[.28, .36, .06, -.04, .84, .46, .3, -.3, -.2, -.9], [.5, -.4, -.34, -.64, -.9, -.06, -.44, -.5, -.3, .8], [.68, -.5, -.42, -.44, -.84, -.1, .54, .54, 0, .84]], tr: [{ ph: 3.0 }], tw: .5, bu: .36 },
+      { k: [[.28, -.42, .02, -.36, -.9, .42, .1, .1, -.2, -.95], [.5, .16, -.36, -.66, .84, -.02, -.54, .54, -.2, .84], [.68, .26, -.42, -.5, .95, -.06, .1, -.1, 0, 1]], tr: [{ ph: .06 }], tw: -.5, bu: -.36 },
+      { k: [[.32, 0, .34, -.14, .05, .66, .75, 0, .75, -.66], [.52, -.1, -.32, -.74, -.05, -.42, -.9, 0, -.9, .42], [.7, -.1, -.36, -.7, -.05, -.38, -.92, 0, -.92, .38]], tr: [{ ph: -1.571, ov: 1 }, { m: 'dat', dl: .1 }], tw: .14, bu: .44, ng: .18, snd: 'giang' }] },
+    /* phương thiên kích: đâm, móc nhánh nguyệt kéo về, chém vòng */
+    kich: { sp: 2.7, gr: 6, l: 10.5, lm: 'h', fp: [-.4, .5, -.76, -.4, -.7, -.5], ch: 1, K: [
+      { k: [[.26, .16, -.5, .16, -.2, .1, -.97, 0, -1, 0], [.44, -.1, -.36, -.84, -.08, .06, -1, 0, -1, 0], [.6, -.1, -.38, -.78, -.08, .06, -1, 0, -1, 0]], tr: [{ m: 'dam', l: 3.4, w: .22 }], tw: .3, bu: .54, snd: 'dam' },
+      { k: [[.2, .12, -.34, -.76, .5, .1, -.86, -1, 0, -.3], [.34, .04, -.34, -.86, .22, .08, -.97, -1, 0, 0], [.54, -.06, -.46, -.1, -.42, .14, -.9, -.9, 0, .4], [.68, -.04, -.5, .02, -.4, .2, -.9, -.8, 0, .4]], tr: [{ ph: 3.1, dl: .08, r: .95 }], tw: -.3, bu: -.4, snd: 'nang' },
+      { k: [[.28, .1, .3, -.12, .5, .66, .56, 0, .5, -.8], [.5, -.34, -.32, -.7, -.62, -.24, -.75, -.5, -.8, .2], [.68, -.44, -.42, -.52, -.8, -.34, -.5, -.6, -.7, .4]], tr: [{ ph: -2.2 }], tw: .4, bu: .36 }] },
+    /* nguyệt nha sạn: húc đầu trăng, úp đầu trăng xuống đất, quét ngang */
+    san: { sp: 2.6, gr: 6, l: 10.5, lm: 'h', fp: [-.42, .46, -.78, .9, 0, -.3], ch: 1, K: [
+      { k: [[.28, .14, -.5, .14, -.2, .1, -.97, 0, -1, 0], [.46, -.1, -.36, -.82, -.08, .06, -1, 0, -1, 0], [.62, -.1, -.38, -.76, -.08, .06, -1, 0, -1, 0]], tr: [{ m: 'dam', l: 2.8, w: .34 }], tw: .26, bu: .5, snd: 'dam' },
+      { k: [[.3, .02, .32, -.14, .05, .72, .68, 1, 0, 0], [.5, -.1, -.3, -.74, -.05, -.4, -.92, 1, 0, 0], [.7, -.1, -.34, -.7, -.05, -.36, -.93, 1, 0, 0]], tr: [{ ph: -1.571, ov: 1, w: 1.3 }, { m: 'dat', dl: .1 }], tw: .1, bu: .4, ng: .18, snd: 'giang' },
+      { k: [[.26, .32, .04, -.08, .78, .5, .36, -1, 0, 0], [.5, -.42, -.34, -.62, -.94, -.02, -.34, -.3, 0, .9], [.66, -.5, -.42, -.48, -.86, 0, .5, .5, 0, .86]], tr: [{ ph: 3.05 }], tw: .42, bu: .3 }] },
+    /* huyết nguyệt liêm: vươn ra rồi gặt kéo về phía mình */
+    liem: { sp: 2.6, gr: 5, l: 9.5, lm: 'h', fp: [-.3, .82, -.48, -.86, -.1, -.4], ch: 1, K: [
+      { k: [[.3, .4, -.14, -.16, .84, .28, -.36, -.4, 0, -.9], [.48, -.1, -.34, -.76, -.12, .02, -1, -1, 0, 0], [.6, -.36, -.4, -.5, -.72, .06, -.6, -.6, 0, .8], [.72, -.34, -.46, -.2, -.8, .1, -.3, -.2, 0, 1]], tr: [{ ph: 3.0 }], tw: .54, bu: .34 },
+      { k: [[.32, .02, .34, -.12, .05, .8, .6, 0, .6, -.8], [.5, -.1, -.18, -.8, -.05, .16, -.98, 0, -1, -.16], [.66, -.1, -.44, -.36, -.05, .3, -.95, 0, -.95, -.3]], tr: [{ ph: -1.571, ov: 1, r: 1.05 }], tw: .1, bu: .4, ng: .16 },
+      { k: [[.14, .1, .1, -.3, .7, .7, .1, -.4, 0, -.9], [.26, .04, .2, -.2, .1, .5, .86, -1, 0, 0], [.38, -.2, .1, -.3, -.85, .5, 0, 0, 0, 1], [.5, .2, -.1, -.4, .6, .3, -.74, -.7, 0, -.6], [.64, -.36, -.36, -.62, -.8, 0, -.6, -.6, 0, .8]], tr: [{ m: 'vong', p: 'n' }, { ph: 3.1, dl: .12 }], tw: .5, bu: .3, snd: 'vong' }] },
+    /* chuỳ: vác vai, bổ trời giáng rồi khựng lại; quét; hất ngược */
+    chuy: { sp: 2.35, gr: 6, l: 10.5, lm: 'h', z: 1.04, fp: [-.3, .72, -.62, 0, -.6, -.7], vai: 1, K: [
+      { k: [[.36, .08, .34, .02, .16, .56, .8, 0, .8, -.56], [.52, -.12, -.38, -.74, -.05, -.42, -.9, 0, -.9, .42], [.6, -.12, -.36, -.74, -.05, -.34, -.94, 0, -.94, .34], [.76, -.12, -.4, -.72, -.05, -.4, -.92, 0, -.92, .4]], tr: [{ ph: -1.571, ov: 1 }, { m: 'dat', dl: .12, to: 1 }], tw: .1, bu: .46, ng: .24, snd: 'giang' },
+      { k: [[.34, .4, -.1, .04, .92, .3, .25, -1, 0, 0], [.54, -.4, -.36, -.6, -.9, -.04, -.44, -.4, 0, .9], [.72, -.46, -.42, -.44, -.8, -.06, .58, .5, 0, .8]], tr: [{ ph: 3.04 }], tw: .56, bu: .34 },
+      { k: [[.32, .3, -.66, .06, .4, -.6, .6, 0, -.5, -.7], [.52, -.1, -.3, -.8, -.06, .1, -1, 0, 1, 0], [.7, -.1, .1, -.5, -.06, .92, -.3, 0, .3, .92]], tr: [{ ph: 1.52, ov: 1 }], tw: .16, bu: .4 }] },
+    /* rìu: bổ chéo từ vai xuống, đổi bên */
+    riu: { sp: 3, l: -4.4, lm: 'd', cu: 1, fp: [-.24, .88, -.42, -.8, -.2, -.6], thu: [.08, -.62, -.42, -.12, .72, -.68, 0, -.7, -.7], K: [
+      { k: [[.34, .24, .42, -.12, .5, .62, .6, -.4, .5, -.76], [.54, -.4, -.34, -.76, -.5, -.24, -.84, -.6, -.76, .1], [.66, -.34, -.24, -.72, -.4, -.06, -.92, -.6, -.8, 0]], tr: [{ ph: -2.2 }], tw: .32, ng: .1 },
+      { k: [[.34, -.6, .3, -.3, -.7, .6, .4, .4, .4, -.8], [.54, 0, -.34, -.8, .44, -.24, -.86, .6, -.76, 0], [.66, -.06, -.24, -.74, .34, -.06, -.94, .6, -.8, 0]], tr: [{ ph: -.9 }], tw: -.3, ng: .1 }] },
+    /* cuốc chim: giơ thẳng qua đầu, bổ mũi nhọn, nảy lại */
+    cuoc: { sp: 3, l: -4.4, lm: 'd', cu: 1, fp: [-.24, .88, -.42, -.8, -.2, -.6], thu: [.08, -.62, -.42, -.12, .72, -.68, 0, -.7, -.7], K: [
+      { k: [[.36, 0, .46, -.2, .02, .6, .8, 0, .8, -.6], [.54, -.26, -.26, -.8, -.08, -.22, -.97, 0, -.97, .22], [.64, -.24, -.12, -.76, -.08, .1, -1, 0, -1, -.1]], tr: [{ ph: -1.571, ov: 1 }], tw: .12, ng: .14 }] },
+    /* xẻng: thọc xuống, xúc, hất lên */
+    xeng: { sp: 2.9, l: -5, lm: 'd', cu: 1, fp: [-.24, .88, -.42, -.8, -.2, -.6], thu: [.08, -.62, -.42, -.12, .72, -.68, 0, -.7, -.7], K: [
+      { k: [[.24, .12, -.2, -.14, -.14, .1, -1, 1, 0, -.2], [.44, -.2, -.42, -.84, -.1, -.4, -.92, 1, 0, 0], [.6, -.2, -.44, -.7, -.12, -.1, -1, 1, 0, 0], [.76, -.12, -.1, -.6, -.16, .4, -.9, 1, 0, 0]], tr: [{ m: 'dam', l: 1.9, w: .16, ly: -.3 }], tw: .16, ng: .12, bu: .2 }] },
+    /* cần câu: quăng dây */
+    cau: { sp: 2.6, fp: [-.12, .82, -.56, 0, -.6, -.8], thu: [.02, -.42, -.58, -.04, .74, -.67, 0, -.7, -.7], K: [
+      { k: [[.34, .1, .3, -.2, .08, .9, .42, 0, .42, -.9], [.52, -.16, -.1, -.86, -.05, .3, -.95, 0, -.95, -.3], [.66, -.14, -.14, -.82, -.05, .4, -.9, 0, -.9, -.4]], tr: [], tw: .12 }] },
+  },
+  KN: ['thuong', 'thuong', 'doan', 'but', 'phien', 'roi', 'chuy', 'yen', 'tien', 'san', 'kich', 'liem'],
+  M: { sword: 'kiem', holy: 'tien', peach: 'tien', vtk: 'tien', dao: 'dao', bong: 'bong', thuong: 'thuong', dai: 'yen', chuy: 'chuy', doan: 'doan', phien: 'phien', roi: 'roi', axe: 'riu', pick: 'cuoc', shovel: 'xeng', cau: 'cau' }, C: {},
+  /* bộ chiêu của một món đồ */
+  of(id) { let a = this.C[id]; if (a === undefined) { const it = IT[id]; let n = this.M[VK.kind(id)]; if (n && it && it.vk) n = this.nm[it.pr[0]] || n; a = this.C[id] = this.T[n] || null; } return a; },
+  nm: { kich: 'kich', nguyet: 'san', hai: 'liem', butsat: 'but', thattinh: 'tien' },
+  /* nội suy khung hình; đoạn đánh lao nhanh dần, đoạn thu chậm dần */
+  at(K, s, H) { let i = 1; const n = K.length; while (i < n - 1 && K[i][0] < s) i++; const a = K[i - 1], b = K[i], t = clamp((s - a[0]) / (b[0] - a[0]), 0, 1), u = i === n - 1 ? 1 - (1 - t) ** 2.2 : i > 1 && b[0] - a[0] > .15 ? t ** 1.5 * (1.5 - .5 * t) : ease(t), q = H || []; for (let j = 0; j < 9; j++) q[j] = a[j + 1] + (b[j + 1] - a[j + 1]) * u; return q; },
+  /* ghép thế nghỉ vào hai đầu chiêu, nhớ lại theo từng kiểu nhìn */
+  seq(A, i, m, end) { const k = A.K[i % A.K.length], c = k[m] || (k[m] = [[0, ...end], ...k.k, [1, ...end]]); return c; },
+  hb(A) { return A.ch || A.vai ? [.1, -.62, -.4] : A.h0 || [.06, -.56, -.5]; },
+  /* đồng hồ vung tay của người khác: chiêu nào cũng đi trọn, nhịp riêng theo nặng nhẹ */
+  dh(o, A) {
+    const t = GFX.time, dt = clamp(t - (o.vt || 0), 0, .06), w = o.swing > 0 ? o.swing : 0; o.vt = t; if (o.vz !== undefined) { o.vc = o.cb || 0; return o.vz; }
+    const go = () => { o.va = .001; o.vq = 0; o.vc = A.cu ? (o.vc || 0) + 1 : o.cb || 0; }; if (w && (!o.vp || w < o.vp - .001)) { if (!o.va || o.va > .66) go(); else o.vq = 1; } o.vp = w;
+    if (o.va) { o.va += dt * A.sp; if (o.va >= 1) { if (o.vq) go(); else o.va = 0; } } return o.va || 0;
+  },
+  /* thế người thật: đứng, chạy, đánh */
+  tp(R, o, c, id, am) {
+    const A = this.of(id), s = this.dh(o, A), r = A.r3 || (A.r3 = A.thu || (A.vai ? [.02, -.5, -.42, .08, .7, .7, 0, -.6, .8] : [.1, -.62, -.42, ...A.fp])), ff = q => q;
+    if (s > 0) {
+      const a = A.K[(o.vc || 0) % A.K.length], q = this.at(this.seq(A, o.vc || 0, 'tp', A.cm || (A.ch || A.vai ? [.1, -.62, -.42, ...A.fp] : r)), s, this.q3 || (this.q3 = [])), h = R.v(1, q[0], q[1], q[2]), d = V3.n([q[3], q[4], q[5]]), e = Math.sin(Math.min(1, s * 1.18) * 3.1416), w = s < .3 ? -s / .3 * .6 : s < .5 ? -.6 + (s - .3) / .2 * 1.6 : 1 - (s - .5) / .5, k = a.k, si = k[Math.min(k.length - 1, k.length > 2 ? k.length - 2 : 1)];
+      const L = A.lm ? V3.add(h, d, (A.gr ? R.A * .5 : A.l * .86 * R.s)) : a.L ? V3.mix(this.gu(R, c), R.v(-1, a.L[0], a.L[1], a.L[2]), e) : null; return { at: s, R: h, d, f: ff([q[6], q[7], q[8]]), L, tw: (a.tw || 0) * w, ln: (a.ng || .04) * Math.max(0, w), bu: (a.bu || .16) * Math.max(0, w), id, A, ci: o.vc || 0, gap: a.gap && s > .08 && s < .84 };
+    }
+    if (A.ch) { const l = c.w * .14; if (am > .5) { const y = c.w * .06, d = V3.n([-.5, .34 + y, -.8]), h = R.v(1, .02, -.66 + c.b, -.12 + y); return { R: h, d, f: [-.2, -1, -.2], L: V3.add(h, d, R.A * .62), tw: -.2, id, A }; } return { R: R.v(1, .2, -.52 + c.b, -.5 - l), d: [.03, 1, -.05 - l * .4], f: A === this.T.san ? [1, 0, 0] : [0, 0, -1], L: R.v(-1, -.12, -.74, .34), pl: [-.7, -.1, 1], id, A }; }
+    const l = c.w * .06, q = r, T = this.T, f = [q[6], q[7], q[8]]; let h = R.v(1, q[0], q[1] + c.b, q[2] + l), d = [q[3], q[4], q[5]], L = null, pl = 0;
+    if (A === T.kiem || A === T.tien) { if (am < .5) { h = R.v(1, .1, -.9 + c.b, .1 - c.w * .22); d = [.05, 1, .16]; f[0] = 0; f[1] = 0; f[2] = 1; L = R.v(-1, -.42, -.52 + c.b, -.42); pl = [-1, -.2, .2]; } }
+    else if (A === T.dao) d = [.08, .72 + l, .69 + l]; else if (A === T.phien) { const v = Math.sin(c.t * 2.6) * .14; d = [-.4, .88, -.2 + v]; f[0] = v; L = R.v(-1, -.12, -.74, .34); pl = [-.7, -.1, 1]; }
+    else if (A === T.but) { L = R.v(-1, -.14, -.74, .34); pl = [-.7, -.1, 1]; } else if (A === T.doan && am > .5) { h = R.v(1, -.02, -.6, -.4 + l * 2); d = [-.1, .16, -1]; } else if (A === T.roi) d = [-.05, .5 + l, -.86];
+    return { R: h, d, f, L, pl, id, A };
+  },
+  gu(R, c) { return R.v(-1, -.1, -.56 + c.b, -.5); },
+  /* vẽ món đồ trong tay: roi thì uốn từng đốt, quạt thì gập mở */
+  ve(id, A, up, o3, d, f, u, s, c, gap, i) {
+    const M = M4.mul(up, V3.aim(d, f, o3, u)); if (A.quat && gap) return GFX.draw(RIG.prop(['phiengap', ...IT[id].pr.slice(1)]), M); if (!A.day) return GFX.draw(VK.mk(id), M);
+    const pr = IT[id].pr, C1 = RIG.prop(['roican', ...pr.slice(1)]); GFX.draw(C1, M); const Q = this.seq(A, i, u < .62 ? 'fp' : 'tp', this.hv || A.fp), N = 9, t = GFX.time, st = 2.3 * u; let p = V3.add(o3, V3.n(d), 2.2 * u); const e = s > 0 ? Math.min(1, s * 7, (1 - s) * 3.2) : 0;
+    for (let j = 0; j < N; j++) { /* đốt sau đi trễ hơn đốt trước nên roi vút thành sóng */
+      const k = (j + 1) / N; let D = [d[0], d[1], d[2]]; if (s > 0) { const q = this.at(Q, Math.max(0, s - j * .021), this.q4 || (this.q4 = [])); D = [q[3], q[4], q[5]]; } const g = (1 - e) * Math.min(1, k * 1.7) ** 1.4, sw = Math.sin(t * 1.9 - j * .5) * .09 * (1 - e) + c * k * .3; D = V3.n([D[0] * (1 - g) + sw * .7 - (u < .62 ? .3 * g : -.02), D[1] * (1 - g) - g, D[2] * (1 - g) + sw * .4]);
+      GFX.draw(RIG.prop([j === N - 1 ? 'roimui' : j & 1 ? 'roidot2' : 'roidot', ...pr.slice(1)]), M4.mul(up, V3.aim(D, [0, .02, -1], p, u))); p = V3.add(p, D, st * (1 + .22 * e)); }
+  },
+  /* tay người chơi, góc nhìn thứ nhất */
+  fp(S, id, q0) {
+    const { B, z, nar, eq, br, rol, EL, ER, cu, sx } = q0, A = this.of(id), hb = this.hb(A), n = S.ci || 0, end = [hb[0], hb[1], hb[2], ...A.fp], K = this.seq(A, n, 'fp', end), a = A.K[n % A.K.length], s = S.a || 0, q = this.at(K, s, this.q1 || (this.q1 = [])), ho = A.gr, W1 = nar ? .5 : .78, u = z * (A.z || 1) * (ho ? .94 : nar && !A.lm ? .86 : 1), wx = ho ? W1 : nar ? .5 : .7;
+    const H = [B[0] + (q[0] - hb[0]) * wx + (ho ? nar ? .03 : -.02 : .02), B[1] + (q[1] - hb[1]) * (q[1] > hb[1] ? ho ? .3 : .34 : .62) - (ho ? .1 : .02) + S.rn * .02, B[2] + (q[2] - hb[2]) * (q[2] > hb[2] ? .16 : .46) + .02], run = S.rn * (1 - Math.min(1, s * 6)), d = V3.n([q[3] * (ho ? q[3] > 0 ? nar ? .55 : .85 : nar ? .82 : 1 : nar && q[3] > 0 ? .66 : 1) - rol * .8 - run * .1, q[4] + Math.max(0, -q[5]) * (ho ? .06 : .24) * Math.min(1, s * 6, (1 - s) * 4) + rol * .4 - (1 - eq) * .8 + br - run * .1, q[5] * (ho && q[5] > 0 ? .42 : 1) - run * .12]), f = V3.n([q[6], q[7], q[8]]);
+    H[0] = Math.min(H[0], nar ? .27 : .78); H[1] = Math.max(H[1], -.58);
+    /* bàn tay: đốt ngón quay ra xa khuỷu */
+    const hd = (P0, E, g) => { const v = V3.n(V3.sub(P0, E)); GFX.draw(g, V3.aim(d, [v[0], v[1] - .35, v[2] - .25], P0.map(v => v * 16), z * .92)); }, O = ho ? V3.add(H, d, ho * u / 16) : H; this.fore0(S, H, ER, z * .92); hd(H, ER, S.R);
+    if (A.lm && !cu) { const g = V3.add(H, d, A.l * u / 16); if (A.lm === 'h') { const E = [EL[0] + .1, EL[1], EL[2]]; this.fore0(S, g, E, z * .9); hd(g, E, S.L); } else if (S.lh > .03) { const Q = V3.mix([-sx * .7, -1, -.8], g, ease(clamp(S.lh, 0, 1))); this.fore0(S, Q, EL, z * .9); hd(Q, EL, S.L); } }
+    this.hv = end; this.ve(id, A, M4.id(), O.map(v => v * 16), d, f, u, s, rol, a.gap && s > .08 && s < .84, n); this.hv = 0;
+  },
+  fore0(S, H, E, s) { LOOP.fore(S, H, E, s); },
+};
+for (const k of ['doan', 'but', 'phien', 'roi', 'cau']) { const A = VKA.T[k]; A.h0 = k === 'doan' ? [-.06, -.5, -.56] : A.thu.slice(0, 3); }
+Object.assign(PROP, {
+  phiengap: (c = '#3a4250', r = '#c23a30') => [[-.6, -2.6, -.7, 1.2, 3.4, 1.4, '#c9a84a'], [-.7, -5.6, -.3, .6, 3, .6, r], [.1, -6.4, -.3, .6, 3.8, .6, r], [-.75, .6, -.9, 1.5, 9.6, 1.8, c], [-.8, .8, -.45, 1.6, 9.2, .3, '#e8e0cc'], [-.8, .8, .2, 1.6, 9.2, .3, '#e8e0cc'], [-.7, 10, -.8, 1.4, 2, 1.6, '#dfe6ee']],
+  roican: (w = '#c8d0d8', r = '#c23a30') => [[-.7, -4, -.7, 1.4, 6, 1.4, '#3a2418'], [-.9, -4.6, -.9, 1.8, 1, 1.8, '#ffd45e'], [-.85, 1.4, -.85, 1.7, .8, 1.7, '#ffd45e'], [-.4, -8.4, -.4, .8, 4, .8, r]],
+  roidot: () => [[-.5, .2, -.5, 1, 1.8, 1, '#9aa8b4'], [-.28, -.2, -.28, .56, 2.7, .56, '#ffd45e']], roidot2: (w = '#c8d0d8') => [[-.5, .2, -.5, 1, 1.8, 1, w], [-.28, -.2, -.28, .56, 2.7, .56, '#ffd45e']],
+  roimui: () => [[-.75, .1, -.75, 1.5, 1.6, 1.5, '#ffd45e'], [-.6, 1.6, -.6, 1.2, 2, 1.2, '#ffffff'], [-.3, 3.4, -.3, .6, 1.2, .6, '#ffffff']],
+});
+
+/* ---------- vệt và tiếng theo từng chiêu ---------- */
+{
+  const S0 = VK.slash; VK.slash = function (id, who, far = 0) {
+    const A = VKA.of(id), S = this.STY[this.kind(id)]; if (!A || !S || A.cu && !S) return S0.call(this, id, who, far); const n = who ? who.cb = (who.cb || 0) + 1 : ++this.combo, i = A.cu ? who ? (who.vc || 0) + 1 : (LOOP.hs.ci || 0) + 1 : n, a = A.K[i % A.K.length], it = IT[id], c = S.c || (it.col ? hex(it.col[0]).map(v => v + (255 - v) * .35) : [235, 245, 255]), dl = a.k[0][0] / A.sp * .92;
+    for (const t of a.tr) { if (this.L.length > 12) this.L.shift(); const e = { S, c, t: -dl - (t.dl || 0), n, who, m: t.m || 0, q: t, ph: t.ph, ov: t.ov, T: t.m === 'gio' ? .42 : t.m === 'dat' ? .4 : t.m === 'muc' ? .36 : .26 }; if (!t.m) e.S = { ...S, r: S.r * (t.r || 1), w: S.w * (t.w || 1), ov: t.ov ? 1 : 0 }; this.L.push(e); if (S.dbl && !t.m && !A.day) this.L.push({ ...e, c: [220, 190, 255], t: e.t - .05, ph: e.ph + .3 }); }
+    SND.whoosh(a.snd === undefined || S.s === 'thanh' || S.s === 'tien' && !A.day ? S.s : a.snd, clamp(1 - far / 22, 0, 1), S.s); if (a.snd === 'giang' && !who && !LITE) G.shake = Math.max(G.shake || 0, .16);
+  };
+  /* hình vệt đặc biệt: V vẽ một đỉnh, o tâm nhìn, F tới, R phải, U lên */
+  VKA.vet = (s, V, add, o, F, R, U, W0, SC) => {
+    const q = s.q, S = s.S, t = s.t / s.T, fd = clamp(1.25 - t * 1.25, 0, 1), O3 = [0, 0, 0], N = LITE ? 12 : 20, quad = (a, b, c, d, ca, cb, aa, ab) => { V(a, aa, ca); V(b, aa, ca); V(c, ab, cb); V(d, ab, cb); };
+    const sao = (p, l, a) => { for (const g of [.4, 1.97]) { const x = add(O3, R, Math.cos(g), U, Math.sin(g)), y = add(O3, R, -Math.sin(g), U, Math.cos(g)); V(add(p, x, -l), 0, SC); V(add(p, y, -l * .14), a, W0); V(add(p, x, l), 0, SC); V(add(p, y, l * .14), a, W0); } };
+    if (s.m === 'dam') { /* mũi đâm: vệt nhọn lao thẳng */
+      const l = q.l, h = clamp(s.t / .07, 0, 1), me = !s.who, e0 = clamp(t * 1.6 - .35, 0, 1), o1 = add(o, R, q.lx || 0, U, (q.ly || 0) + (me ? .3 : .06)), a0 = me ? add(add(o, R, .3), U, -.12) : o1, b0 = add(o1, F, l), a1 = add(a0, F, .7), a = [0, 1, 2].map(i => a1[i] + (b0[i] - a1[i]) * e0 * .7), b = [0, 1, 2].map(i => a1[i] + (b0[i] - a1[i]) * h), m = [0, 1, 2].map(i => a[i] * .35 + b[i] * .65); for (const g of q.w > .3 ? [0, 0, .5] : [.5, 2.07]) { const x = add(O3, R, Math.cos(g), U, Math.sin(g)), w = q.w * (me ? .8 : 1) * (1 - t * .5); quad(a, a, add(m, x, w), add(m, x, -w), SC, SC, 0, fd * .85); quad(add(m, x, -w), add(m, x, w), b, b, SC, W0, fd * .85, fd); quad(a, a, add(m, x, w * .3), add(m, x, -w * .3), W0, W0, 0, fd); quad(add(m, x, -w * .3), add(m, x, w * .3), b, b, W0, W0, fd, fd); }
+      if (h >= 1) { const e = (s.t - .08) / .18; sao(b, (q.sao ? .34 : .2) + e * .3, fd); const r0 = .1 + e * (q.w * 3 + .2), n = 10; for (const k of q.xo ? [0, .5] : [0]) { const c = add(b, F, -.35 - k), r = r0 * (1 + k); for (let i = 0; i < n; i++) { const x = i / n * 6.283, y = (i + 1) / n * 6.283, P = (g, z) => add(add(c, R, Math.cos(g) * z), U, Math.sin(g) * z); quad(P(x, r), P(y, r), P(y, r * 1.35), P(x, r * 1.35), W0, SC, fd * .55, 0); } } }
+      return;
+    }
+    if (s.m === 'gio') { /* gió quạt: ba lớp sóng khí đẩy tới */
+      const A = add(O3, R, Math.cos(q.ph), U, Math.sin(q.ph)), K = [F[1] * A[2] - F[2] * A[1], F[2] * A[0] - F[0] * A[2], F[0] * A[1] - F[1] * A[0]], big = q.to ? 1.25 : 1; for (let j = 0; j < 3; j++) { const e = clamp(t * 1.25 - j * .14, 0, 1); if (e <= 0) continue; const r = (.9 + e * 2.6) * big - j * .2, al = Math.sin(e * 3.1416) * .5, hw = (.34 + e * .5) * big; let p = 0; for (let i = 0; i <= N; i++) { const x = i / N, th = (x - .5) * 1.7 + (j - 1) * .1, d = add(O3, F, Math.cos(th), A, Math.sin(th)), k = Math.sin(x * 3.1416), wv = Math.sin(x * 9 + s.t * 16 + j) * .08, c = add(add(o, d, r), K, wv), n = [add(add(c, K, hw * k), d, -.28), c, add(add(c, K, -hw * k), d, -.28), al * k]; if (p) { quad(p[0], n[0], n[1], p[1], SC, W0, 0, (p[3] + n[3]) / 2); quad(p[1], n[1], n[2], p[2], W0, SC, (p[3] + n[3]) / 2, 0); } p = n; } }
+      if (!s.pt && ENT.parts.length < 130) { s.pt = 1; const c = GFX.cam; for (let i = 0; i < (LITE ? 5 : 10); i++) { const a = Math.random() - .5, p = add(o, F, 1), v = 5 + Math.random() * 4; ENT.parts.push({ x: p[0] + c[0] + a, y: p[1] + c[1] + Math.random() * .5 - .2, z: p[2] + c[2] + a, vx: F[0] * v + R[0] * a * 5, vy: F[1] * v + .4, vz: F[2] * v + R[2] * a * 5, g: 1, t: .4, s: .032, c: s.c, gl: 1 }); } } return;
+    }
+    if (s.m === 'roi') { /* ngọn roi nổ: sao sáng, tia toả, vòng khí */
+      const c = add(add(o, F, 2.9), U, s.who ? .1 : .32), e = 1 - (1 - t) ** 2, n = 14; sao(c, .3 + e * .55, fd); for (let i = 0; i < 6; i++) { const g = i * 1.047 + s.n, x = add(O3, R, Math.cos(g), U, Math.sin(g)), y = add(O3, R, -Math.sin(g), U, Math.cos(g)), p0 = add(c, x, .16 + e * .4), p1 = add(c, x, .3 + e * .85); quad(p0, p0, add(p1, y, .018), add(p1, y, -.018), W0, SC, fd, 0); }
+      for (let i = 0; i < n; i++) { const x = i / n * 6.283, y = (i + 1) / n * 6.283, z = .12 + e * .5, P = (g, k) => add(add(c, R, Math.cos(g) * k), U, Math.sin(g) * k); quad(P(x, z), P(y, z), P(y, z * 1.3), P(x, z * 1.3), W0, SC, fd * .6, 0); } return;
+    }
+    if (s.m === 'vong') { /* hoa binh khí: một vòng tròn trọn */
+      const X = q.p === 'n' ? R : q.p === 't' ? R : F, Y = q.p === 'n' ? add(O3, F, .97, U, .2) : U, c = q.p === 'n' ? add(o, U, .95) : q.p === 't' ? add(o, F, 1.5) : add(add(o, F, 1), R, .55), r = q.p === 'n' ? 1.5 : q.p === 't' ? 1.05 : .95, h = clamp(s.t / .16, 0, 1); let p = 0; for (let i = 0; i <= N + 8; i++) { const x = i / (N + 8), th = 1.6 - x * 6.283 * h, d = add(O3, X, Math.cos(th), Y, Math.sin(th)), a = fd * (.15 + .85 * x), n = [add(c, d, r), add(c, d, r - .1 - .24 * x), a]; if (p) quad(p[0], n[0], n[1], p[1], W0, SC, (p[2] + a) / 2, 0); p = n; } return;
+    }
+    if (s.m === 'dat') { /* chấn địa: vòng đất toả ra trước chân */
+      const w = s.who, yw = w ? w.yaw : P.yaw, c0 = GFX.cam, fx = -Math.sin(yw), fz = -Math.cos(yw), x = (w ? w.x : P.x) + fx * 2.1, z = (w ? w.z : P.z) + fz * 2.1, y = (w ? w.y : P.y) + .07, c = [x - c0[0], y - c0[1], z - c0[2]], e = 1 - (1 - t) ** 2, r = (q.to ? 2.1 : 1.5) * e + .15, n = 18; for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283, P0 = (g, z) => [c[0] + Math.cos(g) * z, c[1], c[2] + Math.sin(g) * z]; quad(P0(a, r), P0(b, r), P0(b, r * .62), P0(a, r * .62), W0, SC, fd * .8, 0); }
+      if (!s.pt && ENT.parts.length < 130) { s.pt = 1; const b = W.get(Math.floor(x), Math.floor(y - .5), Math.floor(z)); for (let i = 0; i < (LITE ? 6 : 12); i++) { const a = i / 12 * 6.283 * (LITE ? 2 : 1); ENT.parts.push({ x, y: y + .1, z, vx: Math.cos(a) * 3.2, vy: 2.4 + Math.random() * 1.6, vz: Math.sin(a) * 3.2, g: 12, t: .5, s: .05, c: b && b !== WATER ? [150, 126, 96] : s.c }); } }
+    }
+    if (s.m === 'muc') { /* nét bút: chữ S mực vàng nằm trước mặt */
+      const h = clamp(s.t / .15, 0, 1), c = add(o, F, 1.9), n = 22; let p = 0; for (let i = 0; i <= n; i++) { const x = i / n * h, a = add(add(c, R, Math.sin(x * 7.4 + 3.4) * .46), U, .62 - x * .95), w = .03 + .075 * Math.sin(x * 3.1416) * (1 + .5 * Math.sin(x * 19)), q = [add(a, U, w, R, w * .6), add(a, U, -w, R, -w * .6)]; if (p) quad(p[0], q[0], q[1], p[1], W0, SC, fd, fd * .9); p = q; } }
+  };
+  /* tiếng riêng */
+  const w0 = SND.whoosh; SND.whoosh = function (k, v = 1, b) {
+    if (v <= .02) return; const r = .94 + Math.random() * .12, z = (ms, f) => setTimeout(f, ms);
+    if (k === 'dam') { this.sweep(900 * r, 4200 * r, 1500, .15, .75 * v, 2.2); this.tone(2100 * r, 2600, .1, .02 * v, 'triangle', .04); }
+    else if (k === 'dam2') { this.whoosh('dam', v * .8); z(120, () => this.whoosh('dam', v)); } else if (k === 'dao') { this.sweep(1400 * r, 5200 * r, 2400, .1, .6 * v, 2.4); }
+    else if (k === 'but') { this.sweep(700 * r, 1900 * r, 900, .13, .5 * v, 1.6); z(90, () => this.sweep(900 * r, 2300 * r, 700, .15, .5 * v, 1.6)); }
+    else if (k === 'quat') { this.sweep(180 * r, 620 * r, 240, .42, 1.2 * v, .7); this.sweep(1500 * r, 2600 * r, 1100, .16, .2 * v, 1.2); }
+    else if (k === 'roi' || k === 'roi2') { const d = k === 'roi2' ? 190 : 110; this.sweep(260 * r, 1500 * r, 700, .2, .6 * v, 1.3); if (k === 'roi2') z(90, () => this.sweep(300 * r, 1700 * r, 800, .18, .55 * v, 1.3)); z(d, () => { this.sweep(3200 * r, 6400, 1800, .06, 1.1 * v, .9); this.tone(1900 * r, 520, .05, .06 * v, 'square'); }); }
+    else if (k === 'vong') { w0.call(this, b || 'nang', v * .6); z(130, () => w0.call(this, b || 'nang', v * .9)); }
+    else if (k === 'giang') { w0.call(this, 'nang', v); z(170, () => { this.tone(95 * r, 38, .24, .2 * v, 'sine'); this.sweep(420, 180, 90, .2, .8 * v, .8); }); } else w0.call(this, k, v);
+  };
+}
 </script>
 <script>/* js/hieuung.js */
 'use strict';
