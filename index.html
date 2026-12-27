@@ -1678,7 +1678,7 @@ const W = {
     // tàn tích trạm gác cổ
     if (hash2(cx, cz, S + 31) < .012 && !(this.gv > 11 && !this.nb12.has(cx + ',' + cz) && (bs[136] === 8 || sites.some(s => Math.hypot(s.x - X0 - 8, s.z - Z0 - 8) < s.r + 16)))) { const h = this.col(X0 + 8, Z0 + 8); if (h > SEA + 2 && h < 60) for (let x = 5; x < 12; x++) for (let z = 5; z < 12; z++) for (let y = -2; y < 6; y++) { const e = x === 5 || x === 11 || z === 5 || z === 11, r = hash2(X0 + x, Z0 + z, y + 99), p = h + y; put(X0 + x, p, Z0 + z, y < 0 ? COBBLE : y === 0 ? STONEBRICK : x === 8 && z === 8 && y === 1 ? CRYSTAL_BLOCK : e && !(x === 8 && y < 3) && r > y * .14 ? (r > .6 ? COBBLE : STONEBRICK) : AIR); } }
     if (this.gv > 7) RIV.deco(b, hs, bs, X0, Z0); if (this.gv > 8) MO.deco(b, hs, bs, X0, Z0, sites);
-    if (sites.length) { const k = STR.kit(c, hs, sites); if (k) k(); }
+    if (sites.length) { const k = STR.kit(c, hs, sites); if (k) k(); } NUOC.bien(c, hs, bs, sites);
     const ed = this.edits.get(ckey(cx, cz)); if (ed) for (const [i, id] of ed) b[i] = id;
     this.chunks.set(ckey(cx, cz), c); this._c = c; this.lightNew(c); return c;
   },
@@ -1758,8 +1758,8 @@ const W = {
       const p = (x + 1) + (z + 1) * 18 + (y + 1) * 324, id = PB[p]; if (!id) continue; const sh = SHAPE[id]; if (BXS[id]) { const L = nearL(p), sk = (L >> 4) * 17, bl = (L & 15) * 17; for (const q of id === HRAO ? RAO(PB, p) : PIX || !FORM[id] ? BXS[id] : BXT[id]) { const l = TEX[q[6]]; box(M1, x, y, z, q[0], q[1], q[2], q[3], q[4], q[5], [l, l, l], sk, q[7] ? 255 : bl); } if (PIX || !FORM[id]) continue; }
       if (sh === SH.CUBE) {
         const lay = LAY[id], F0 = FORM[id];
-        if (DEF[id]) { const nt = NAT[id], dp = nt && y < 42 && y < c.top[x | z << 4] - 5; for (let f = 0; f < 6; f++) { const F = FACE[f]; if (MOP[PB[p + F.o]]) continue; softFace(dp && PL[p + F.o] < 16 ? MD : M0, F, p, x, y, z, id, lay[F.t], nt); }
-          const ab = PB[p + 324]; if (nt && ab !== WATER && !MOP[ab] && (PB[p + 1] === WATER || PB[p - 1] === WATER || PB[p + 18] === WATER || PB[p - 18] === WATER || PB[p + 19] === WATER || PB[p - 19] === WATER || PB[p + 17] === WATER || PB[p - 17] === WATER)) waterTop(p, x, y, z, 2);
+        if (DEF[id]) { const nt = NAT[id], dp = nt && y < 42 && y < c.top[x | z << 4] - 5; for (let f = 0; f < 6; f++) { const F = FACE[f]; if (MOP[PB[p + F.o]]) continue; softFace(dp && PL[p + F.o] < 16 && PB[p + F.o] !== WATER && PB[p + F.o + 324] !== WATER ? MD : M0, F, p, x, y, z, id, lay[F.t], nt); }
+          const ab = PB[p + 324]; if (nt && ab !== WATER && !MOP[ab] && (PB[p + 1] === WATER || PB[p - 1] === WATER || PB[p + 18] === WATER || PB[p - 18] === WATER || PB[p + 19] === WATER || PB[p - 19] === WATER || PB[p + 17] === WATER || PB[p - 17] === WATER)) waterTop(p, x, y, z, 2, 1);
           if (!LITE && nt && !ab && hash2(X0 + x, Z0 + z, 93) < .5) { let t = 0; for (let k = 2; k < 10 && !t && y + k <= top; k++) { const q = PB[p + 324 * k]; if (q === PLEAF || q === MAPLE) t = q; else if (q) break; } if (t && [0, 1, 18, 19].every(k => CM[corn(p + 324 + k)] === 51)) { const L = PL[p + 324], sk = (L >> 4) * 17, bl = (L & 15) * 17, w = hash2(X0 + x, Z0 + z, 94) * 6.3, C = Math.cos(w) * 8, Q = Math.sin(w) * 8; for (const [i, k] of [[-1, 1], [1, 1], [1, -1], [-1, -1]]) MX.v(x * 16 + 8 + C * i - Q * k, y * 16 + 16.5, z * 16 + 8 + Q * i + C * k, 0, (i + 1) * 8, (k + 1) * 8, t === PLEAF ? TEX.fall_p : TEX.fall_m, 250, sk, bl, 0, 126, 0, 3); } }
           if (!ab && (id === GRASS || id === HGRASS || id === YGRASS || id === YEUG) && hash2(X0 + x, Z0 + z, 91) < (LITE ? .12 : .3)) { const L = PL[p + 324], sk = (L >> 4) * 17, bl = (L & 15) * 17, r = hash2(X0 + x, Z0 + z, 92), a = r * 3.1, dy = Math.min(cornY(p + 324, 0), cornY(p + 325, 0), cornY(p + 342, 0), cornY(p + 343, 0)) * 16 - .6, tl = id === GRASS ? TEX.tuft : id === HGRASS ? TEX.tufth : TEX.tufty; for (const q of [a, a + 1.57]) { const e = Math.cos(q) * 7, g = Math.sin(q) * 7, h = 7 + r * 5; quad(MX, x * 16 + 8 - e, y * 16 + 16 + dy, z * 16 + 8 - g, x * 16 + 8 + e, y * 16 + 16 + dy, z * 16 + 8 + g, h, tl, 235, sk, bl); } } }
         else if (LEAF[id]) { leafBlock(p, x, y, z, id, lay[1], F0.c, X0, Z0); if (id >= QB0 && id < QB0 + 23) treoQua(p, x, y, z, id - QB0, X0, Z0); }
@@ -1855,8 +1855,8 @@ function softFace(m, F, p, x, y, z, id, lay, nt) {
   for (let j = 0; j < 4; j++) { const i = j + st & 3, c = F.c[i], o = q[i] * 3, k = CM[q[i]] * 3, N = CORN.N, X = (x + c[0] + CD[o]) * 16, Y = (y + c[1] + CD[o + 1]) * 16, Z = (z + c[2] + CD[o + 2]) * 16, sh = 255 * AOS[_a[i]]; let nx = N[k], ny = N[k + 1], nz = N[k + 2]; if (!nt && !CD[o] && !CD[o + 1] && !CD[o + 2] || nx * F.n[0] + ny * F.n[1] + nz * F.n[2] < .1) { nx = F.n[0]; ny = F.n[1]; nz = F.n[2]; } m.v(X, Y, Z, 0, CC[o], CC[o + 1], lay, sh, _s[i], _b[i], nx * 126, ny * 126, nz * 126, md, CC[o + 2]); }
 }
 /* mặt nước nối liền, mép bờ có bọt */
-function waterTop(p, x, y, z, low) {
-  const PB = W.PB, F = FACE[0], L = PB[p + 324] && OPAQUE[PB[p + 324]] ? nearL(p) : W.PL[p + 324], sk = (L >> 4) * 17, bl = (L & 15) * 17; for (let i = 0; i < 4; i++) { const c = F.c[i], q = p + c[0] + c[2] * 18; let n = 0, wt = 0; for (const o of [0, -1, -18, -19]) { if (SOLID[PB[q + o]]) n++; if (PB[q + o] === WATER) wt = 255; } M2.v((x + c[0]) * 16, (y + 1) * 16 - low, (z + c[2]) * 16, low ? 2 : 0, 0, 0, LAY[WATER][0], wt, sk, bl, 0, 126, 0, 0, Math.min(255, n * 100)); }
+function waterTop(p, x, y, z, low, bo) {
+  const PB = W.PB, F = FACE[0], L = PB[p + 324] && OPAQUE[PB[p + 324]] ? nearL(p) : W.PL[p + 324], sk = (L >> 4) * 17, bl = (L & 15) * 17; for (let i = 0; i < 4; i++) { const c = F.c[i], q = p + c[0] + c[2] * 18; let n = 0, wt = 0, ho = 0; for (const o of [0, -1, -18, -19]) { if (SOLID[PB[q + o]]) n++; else if (PB[q + o] !== WATER) ho = 1; if (PB[q + o] === WATER) wt = 255; } let dx = 0, dy = 0, dz = 0; if (bo && ho && !wt) { const k = corn(q + 324) * 3; dx = CD[k]; dy = CD[k + 1] - .1; dz = CD[k + 2]; } /* bờ mỏng: rìa nước chúi vào đất, không chìa ra ngoài */ M2.v((x + c[0] + dx) * 16, (y + 1 + dy) * 16 - low, (z + c[2] + dz) * 16, low ? 2 : 0, 0, 0, LAY[WATER][0], wt, sk, bl, 0, 126, 0, 0, Math.min(255, n * 100)); }
 }
 /* tán lá phồng tròn + chùm lá xoè */
 function leafBlock(p, x, y, z, id, lay, cn, X0, Z0) {
@@ -4658,7 +4658,7 @@ Object.assign(VAN, {
   },
   /* ---- dưới biển ---- */
   longcung(b) {
-    const { s, X, Y, Z, put, each, fill, rnd } = b; each(X - 15, Z - 15, X + 15, Z + 15, (x, z, h) => { const d = Math.hypot(x - X, z - Z); if (d > 15) return; for (let y = Math.min(h, Y); y <= Y; y++) put(x, y, z, d < 13 ? ((x + z & 1) ? MARBLE : DRAGONB) : SAND); for (let y = Y + 1; y <= SEA; y++) { const r = Math.hypot(d, (y - Y) * 1.15); put(x, y, z, r < 8.4 ? AIR : r < 9.4 && y < SEA ? (((Math.atan2(z - Z, x - X) * 4 | 0) + y) % 5 === 0 ? DRAGONB : GLASS) : WATER); } });
+    const { s, X, Y, Z, put, each, fill, rnd } = b; each(X - 15, Z - 15, X + 15, Z + 15, (x, z, h) => { const d = Math.hypot(x - X, z - Z); if (d > 15) return; for (let y = Math.min(h, Y); y <= Y; y++) put(x, y, z, d < 13 ? ((x + z & 1) ? MARBLE : DRAGONB) : SAND); for (let y = Y + 1; y <= SEA; y++) { const r = Math.hypot(d, (y - Y) * 1.15); put(x, y, z, r < 8.4 ? AIR : r < 9.56 && y < SEA ? (((Math.atan2(z - Z, x - X) * 4 | 0) + y) % 5 === 0 ? DRAGONB : GLASS) : WATER); } });
     fill(X - 1, Y + 1, Z + 7, X + 1, Y + 3, Z + 10, AIR); for (const a of [-2, 2]) fill(X + a, Y + 1, Z + 8, X + a, Y + 4, Z + 10, JADE_B); fill(X - 2, Y + 4, Z + 8, X + 2, Y + 4, Z + 10, JADE_B); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .3, x = X + Math.round(Math.cos(a) * 12), z = Z + Math.round(Math.sin(a) * 12), n = 2 + (rnd(i, 1) * 4 | 0); if (Math.abs(x - X) < 3 && z > Z) continue; for (let q = 1; q <= n && Y + q < SEA; q++) { put(x, Y + q, z, SANHO); if (q === n - 1) put(x + (i & 1 ? 1 : -1), Y + q, z, SANHO); } }
     for (const a of [-4, 4]) for (const c of [-4, 3]) { fill(X + a, Y + 1, Z + c, X + a, Y + 5, Z + c, RPILLAR); put(X + a, Y + 4, Z + c + 1, LANTERN); } fill(X - 2, Y + 1, Z - 6, X + 2, Y + 1, Z - 5, GOLD_B); put(X, Y + 2, Z - 5, YEUAN); put(X - 2, Y + 2, Z - 6, KBAU); put(X + 2, Y + 2, Z - 6, CHEST); put(X, Y, Z, LAMP);
   },
@@ -8958,6 +8958,62 @@ const TRAI = {
 /* khói mảnh bay lên từ ba đầu nhang */
 {
   let t = 0; $w(ENT, 'update', function (g, a) { g.apply(this, a); if (!G.playing || LITE && this.parts.length > 60 || this.parts.length > 160 || (t -= a[0]) > 0) return; t = .32; let n = 0; for (const i of this.incL || []) { const [X, Y, Z] = i, x = Math.floor(X), y = Math.floor(Y), z = Math.floor(Z); if (Math.hypot(x - P.x, y - P.y, z - P.z) > 12 || ++n > 3 || W.get(x, y, z) !== INCENSE) continue; const [u, v, w] = [[5.1, 1.62, 9.1], [8, 1.74, 6.9], [10.9, 1.62, 9.1]][Math.random() * 3 | 0]; this.parts.push({ x: x + u / 16, y: y + v, z: z + w / 16, vx: (Math.random() - .5) * .08, vy: .28, vz: (Math.random() - .5) * .08, g: 0, t: 1.7, s: .045, c: [205, 205, 212], gl: 0 }); } });
+}
+</script><script>/* js/nuoc.js */
+'use strict';
+/* NƯỚC KHÔNG LƠ LỬNG: sinh đảo xong thì lấp chỗ biển bị khoét, bịt hang thông ra biển, đắp bờ ao; lúc chơi nước biết chảy xuống */
+const NUOC = {
+  /* rỗng = nước lọt qua được */
+  ho: i => i === AIR || i > 0 && SHAPE[i] === SH.CROSS && i !== LOTUS && i !== LPAD, KHO: new Set(['longcung', 'tau']), q: [],
+  cell(x, y, z) { if (y < 0 || y >= WH) return -1; const c = W.chunks.get(ckey(x >> 4, z >> 4)); return c ? c.b[(x & 15) | (z & 15) << 4 | y << 8] : -1; },
+  sua(x, z, y) { const e = W.edits.get(ckey(x >> 4, z >> 4)); return !!e && e.has((x & 15) | (z & 15) << 4 | y << 8); },
+  /* người chơi đã xây gì ở ngang hoặc dưới mặt biển trong chunk này thì không động vào */
+  xay(cx, cz) { const e = W.edits.get(ckey(cx, cz)); if (e) for (const [i, id] of e) if (i >> 8 <= SEA && id !== AIR && id !== WATER) return true; return false; },
+  /* đổi khối của địa hình, không ghi vào bản lưu */
+  dat(x, y, z, id) { const c = W.chunks.get(ckey(x >> 4, z >> 4)); if (!c || y < 1 || y >= WH) return; const i = (x & 15) | (z & 15) << 4 | y << 8; if (c.b[i] === id) return; c.b[i] = id; if (y > c.maxY) c.maxY = y; this.ds.push([x, y, z, c]); },
+  kho(x, z) { return RZ(x) || inBC(z) ? false : SITE.near(x, z, 60).some(s => this.KHO.has(s.t) && Math.hypot(s.x - x, s.z - z) < (s.r || 14) + 4); },
+  /* cột biển nào bị công trình khoét thủng mặt nước thì đổ đầy lại */
+  bien(c, hs, bs, sites) {
+    if (this.xay(c.cx, c.cz)) return; const b = c.b, X0 = c.cx * 16, Z0 = c.cz * 16, K = sites.filter(s => this.KHO.has(s.t)); for (let q = 0; q < 256; q++) { if (hs[q] >= SEA || b[q | SEA << 8] !== AIR) continue; if (K.some(s => Math.hypot(s.x - X0 - (q & 15), s.z - Z0 - (q >> 4)) < s.r + 3)) continue; for (let y = SEA; y > 0 && b[q | y << 8] === AIR; y--) b[q | y << 8] = bs[q] === 3 && y === SEA ? ICE : WATER; }
+  },
+  N4: [[1, 0], [-1, 0], [0, 1], [0, -1]],
+  /* rà một chunk khi đã có đủ chunk kề bên */
+  ra(c) {
+    c.nk = 1; const b = c.b, X0 = c.cx * 16, Z0 = c.cz * 16, troi = inHV(X0), bc = inBC(Z0), L = []; this.ds = []; const top = Math.min(WH - 1, c.maxY) + 1 << 8; for (let i = b.indexOf(WATER, 256); i >= 0 && i < top; i = b.indexOf(WATER, i + 1)) L.push(i); if (!L.length) return;
+    let kho = null; const K = () => kho === null ? kho = this.xay(c.cx, c.cz) || this.kho(X0 + 8, Z0 + 8) : kho, at = (x, y, z) => this.cell(x, y, z);
+    for (let n = 0; n < L.length && n < 9000; n++) {
+      const i = L[n]; if (b[i] !== WATER) continue; const lx = i & 15, lz = i >> 4 & 15, y = i >> 8, x = X0 + lx, z = Z0 + lz, sea = y <= SEA && !troi && !bc;
+      /* phía dưới rỗng: dưới lòng biển thì bịt đáy, trên cao thì chảy xuống tới đất */
+      if (y > 1 && this.ho(b[i - 256]) &&  !(sea && K())) { if (sea && b[i - 256] === AIR && !this.sua(x, z, y) && !this.sua(x, z, y - 1)) this.dat(x, y - 1, z, RZ(x) === 1 ? YSTONE : STONE); else if (troi && y < 30) { this.dat(x, y, z, AIR); continue; } else for (let k = y - 1; k > 0 && this.ho(b[lx | lz << 4 | k << 8]); k--) { this.dat(x, k, z, WATER); if (k <= SEA) L.push(lx | lz << 4 | k << 8); } }
+      let ho = 0; for (const [u, v] of this.N4) {
+        const X = x + u, Z = z + v; const o = lx + u >> 4 || lz + v >> 4 ? at(X, y, Z) : b[i + u + v * 16]; if (o !== AIR) { if (this.ho(o)) { ho++; if (sea && !K() && !this.sua(X, Z, y)) { this.dat(X, y, Z, WATER); if (X >> 4 === c.cx && Z >> 4 === c.cz) L.push(i + u + v * 16); } } continue; } ho++; if (!sea || K()) continue; if (this.sua(X, Z, y)) continue; const d = lx + u >> 4 || lz + v >> 4 ? W.chunks.get(ckey(X >> 4, Z >> 4)) : c, t = d.top[(X & 15) | (Z & 15) << 4];
+        if (y >= t) { this.dat(X, y, Z, WATER); if (d === c) L.push(i + u + v * 16); else d.nk = 0; } else this.dat(X, y, Z, RZ(x) === 1 ? YSTONE : STONE);
+      }
+      /* ao trên cao bị hở bờ: đắp ô nước ngoài cùng thành bờ; cột nước cao từ bốn khối là thác thì để yên */
+      if (!ho || sea || this.sua(x, z, y)) continue; let lo = y, hi = y; while (at(x, lo - 1, z) === WATER) lo--; while (at(x, hi + 1, z) === WATER) hi++; if (hi - lo > 2) continue; let bo = 0; for (const [u, v] of this.N4) { const o = at(x + u, y, z + v); if (o > 0 && OPAQUE[o] && !LFY[o] && !EMIT[o]) { bo = o; break; } } this.dat(x, y, z, bo || (troi ? HGRASS : RZ(x) === 1 ? YGRASS : GRASS)); const o = at(x, y + 1, z); if (o === LOTUS || o === LPAD) this.dat(x, y + 1, z, AIR);
+    }
+    const D = this.ds; if (!D.length) return; const S = new Set(D.map(d => d[3])); for (const d of S) { const n = D.filter(q => q[3] === d); if (n.length > 24) { d.l.fill(0); W.lightNew(d); } else for (const [x, y, z] of n) W.relight(x, y, z); if (d !== c && d.mesh) { d.dirty = true; } for (const [x, , z] of n) W.touch(d, x & 15, z & 15); }
+  },
+  /* ---- lúc chơi: đào hở thì nước chảy xuống, lấp nguồn thì dòng chảy cạn ---- */
+  dao(x, y, z) { this.q.push([x, y, z, 0]); },
+  ghi(x, y, z, id) { this.on = 1; try { W.set(x, y, z, id, true); } finally { this.on = 0; } },
+  tick() {
+    if (!this.q.length) return; const [x, y, z, n] = this.q.shift(), id = W.get(x, y, z); if (!W.loaded(x, z) || y < 1) return;
+    if (id === WATER) {
+      const tr = W.get(x, y + 1, z) === WATER, ke = this.N4.some(([u, v]) => W.get(x + u, y, z + v) === WATER), hoS = this.N4.some(([u, v]) => W.get(x + u, y, z + v) === AIR);
+      if (!tr && !ke && hoS && y > SEA) { this.ghi(x, y, z, AIR); this.q.unshift([x, y - 1, z, n]); return; }
+      if (W.get(x, y - 1, z) === AIR) { let k = y - 1; while (k > 0 && W.get(x, k, z) === AIR && y - k < 60) { this.ghi(x, k, z, WATER); k--; } SND.play('splash'); return; }
+      if (n < 1 && y > SEA) for (const [u, v] of this.N4) if (W.get(x + u, y, z + v) === AIR && W.get(x + u, y - 1, z + v) === AIR) { this.ghi(x + u, y, z + v, WATER); this.q.push([x + u, y, z + v, n + 1]); return; }
+    } else if (id === AIR) {
+      if (W.get(x, y + 1, z) === WATER || y <= SEA && !RZ(x) && !inBC(z) && this.N4.some(([u, v]) => W.get(x + u, y, z + v) === WATER)) { this.ghi(x, y, z, WATER); this.q.unshift([x, y, z, n]); }
+      else if (W.get(x, y - 1, z) === WATER) this.q.push([x, y - 1, z, n]);
+    }
+  },
+};
+{
+  $w(W, 'mesh', function (g, a) { const c = a[0]; if (!c.nk) { for (let k = -1; k < 2; k++) for (let i = -1; i < 2; i++) if (!this.chunks.get(ckey(c.cx + i, c.cz + k))) return false; NUOC.ra(c); } return g.apply(this, a); });
+  $w(W, 'set', function (g, a) { const [x, y, z, id, mine] = a, w = mine === true && !NUOC.on, cu = w ? this.get(x, y, z) : 0, r = g.apply(this, a); if (!r || !w || cu === id || SHAPE[cu] === SH.WATER && id === WATER) return r; if (id === AIR || id === WATER) { NUOC.dao(x, y, z); } else if (cu === WATER) for (const [u, v, t] of [[0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]) if (this.get(x + u, y + t, z + v) === WATER) NUOC.dao(x + u, y + t, z + v); return r; });
+  $w(ENT, 'update', function (g, a) { if (G.playing && !G.paused) for (let i = 0; i < 6 && NUOC.q.length; i++) NUOC.tick(); return g.apply(this, a); }); $w(ENT, 'reset', function (g) { NUOC.q.length = 0; return g.call(this); });
 }
 </script>
 <script>/* js/nguoi2.js */
