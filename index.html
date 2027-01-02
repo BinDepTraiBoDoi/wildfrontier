@@ -2707,7 +2707,7 @@ const P2P = window.P2P = {
   /* mở kết nối tới máy chủ bắt tay; trả về khi sẵn sàng */
   openPeer(id) {
     return new Promise((res, rej) => {
-      const p = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 }); const t = setTimeout(() => { p.destroy(); rej(this.err('Máy chủ ghép phòng không trả lời, thử lại sau ít phút')); }, 15000);
+      const o = { debug: 0, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } }, p = id ? new Peer(id, o) : new Peer(o); const t = setTimeout(() => { p.destroy(); rej(this.err('Máy chủ ghép phòng không trả lời, thử lại sau ít phút')); }, 15000);
       p.on('open', () => { clearTimeout(t); res(p); }); p.on('error', e => { clearTimeout(t); if (!p.open) { p.destroy(); const x = this.err('Không kết nối được máy chủ ghép phòng'); x.type = e && e.type; rej(x); } });
     });
   },
@@ -2725,27 +2725,30 @@ const P2P = window.P2P = {
   cast(m, but) { for (const g of this.conns.values()) if (g.ok && g !== but) this.tx(g.c, m); },
 
   /* ---- chủ phòng ---- */
+  /* mở cùng lúc hai đường: nối thẳng và trạm trung chuyển; đường nào sẵn sàng trước thì phòng mở ngay, đường kia nối tiếp phía sau */
   async hostWorld(w) {
-    await this.lib(); this.stop(); this.host = true; let last;
-    for (let i = 0; i < 4 && !this.peer; i++) { const code = i < 2 && w.code || this.newCode(); try { this.peer = await this.openPeer(this.id(code)); this.code = code; } catch (e) { last = e; if (e.type !== 'unavailable-id') break; if (w.code) await new Promise(r => setTimeout(r, 1500)); } }
-    if (!this.peer) { this.host = false; throw last; }
-    w.code = this.code; w.shared = true; w.off = this.offNow(); this.mkRoom('H'); this.w = w; this.listen(); this.beat(); return this.code;
+    this.stop(); this.host = true; const code = this.code = w.code || this.newCode(), T = this.tram = new BUU(code, true); this.w = w; T.on('connection', c => this.guest(c, this.w));
+    const thang = this.lib().then(() => this.openPeer(this.id(code))).then(p => { if (this.tram !== T || this.peer) { p.destroy(); return; } this.peer = p; this.listen(); });
+    try { await new Promise((ok, loi) => { let n = 0; for (const q of [thang, T.san]) q.then(ok, e => { if (++n > 1) loi(e); }); }); } catch (e) { if (this.tram === T) this.stop(); throw e && e.msg ? e : this.err('Không mở được phòng, kiểm tra mạng rồi thử lại'); }
+    if (this.tram !== T) throw this.err('Đã huỷ mở phòng'); w.code = code; w.shared = true; w.off = this.offNow(); this.mkRoom('H'); this.beat(); return code;
   },
   listen() { const p = this.peer; p.on('connection', c => this.guest(c, this.w)); },
   /* điện thoại khoá máy hay đổi app làm đứt kênh ghép phòng: nối lại với đúng mã cũ */
   async revive(force) {
     if (!this.host || !this.room || this.reviving) return; const p = this.peer; if (p && !p.destroyed) { if (force && !p.disconnected) try { p.disconnect(); } catch (e) { } if (p.disconnected) try { p.reconnect(); } catch (e) { } return; }
-    this.reviving = true; const R = this.room; try { const q = await this.openPeer(this.id(this.code)); if (this.room === R) { this.peer = q; this.listen(); } else q.destroy(); } catch (e) { } this.reviving = false;
+    this.reviving = true; const R = this.room; try { await this.lib(); const q = await this.openPeer(this.id(this.code)); if (this.room === R) { this.peer = q; this.listen(); } else q.destroy(); } catch (e) { } this.reviving = false;
   },
+  /* tình trạng hai đường nối để chủ phòng biết bạn bè có vào được không */
+  tinh() { const a = this.peer && !this.peer.disconnected && !this.peer.destroyed, n = this.tram ? this.tram.song : 0; return a || n ? `Sẵn sàng: ${[a && 'nối thẳng', n && `${n} trạm trung chuyển`].filter(Boolean).join(', ')}.` : 'Đang nối mạng, chờ chút…'; },
   offNow() { return DAYLEN * ((G.days | 0) + G.time) - Date.now() / 1000; },
   guest(c, w) {
     const g = { c, id: 'g' + (++this.n), ok: false, seen: performance.now(), q: 0, qt: 0 };
     c.on('open', () => { if (this.conns.size >= this.MAX) { this.tx(c, { t: 'full' }); setTimeout(() => c.close(), 600); return; } this.conns.set(g.id, g); });
     c.on('data', m => {
-      if (!m || typeof m !== 'object' || !this.conns.has(g.id)) return; const now = performance.now(); g.seen = now; if (now - g.qt > 1000) { g.qt = now; g.q = 0; } if (++g.q > 90) return;
+      if (!m || typeof m !== 'object' || !this.conns.has(g.id)) return; const now = performance.now(); g.seen = now; if (now - g.qt > 1000) { g.qt = now; g.q = 0; } if (++g.q > (c.tram ? 260 : 90)) return;
       if (m.t === 'hi' && !g.ok) {
         g.key = String(m.k || ''); if (g.key) for (const o of [...this.conns.values()]) if (o !== g && o.key === g.key) this.drop(o);   // cùng một máy vào lại
-        this.tx(c, { t: 'w', w: { id: String(w.id), name: w.name, seed: w.seed, mode: w.mode, off: w.off, gen: w.gen, ct: w.ct, nb: w.nb, nb3: (w.nb3 || []).slice(0, 700) }, me: g.id }); for (const k of ['nb4', 'nb5', 'nb6', 'nb7', 'nb8', 'nb9', 'nb10', 'nb11', 'nb12', 'nb13', 'nb14', 'nb15', 'nb16', 'nb17', 'nb18', 'nb19']) { const z = w[k] || []; for (let i = 0; i < z.length; i += 900) this.tx(c, { t: 'z', k, a: z.slice(i, i + 900) }); }
+        this.tx(c, { t: 'w', w: { id: String(w.id), name: w.name, seed: w.seed, mode: w.mode, off: w.off, gen: w.gen, ct: w.ct, nb: w.nb, nb3: (w.nb3 || []).slice(0, 700) }, me: g.id }); for (const k of ['nb4', 'nb5', 'nb6', 'nb7', 'nb8', 'nb9', 'nb10', 'nb11', 'nb12', 'nb13', 'nb14', 'nb15', 'nb16', 'nb17', 'nb18', 'nb19', 'nb20']) { const z = w[k] || []; for (let i = 0; i < z.length; i += 900) this.tx(c, { t: 'z', k, a: z.slice(i, i + 900) }); }
         let a = [], n = 0; const out = () => { if (a.length) this.tx(c, { t: 'c', a }); a = []; n = 0; };
         for (const [k, e] of W.edits) { const s = enc(e).split(' '); for (let i = 0; i < s.length; i += 900) { const x = s.slice(i, i + 900).join(' '); if (!x) continue; if (n + x.length > 9000) out(); a.push([k, x]); n += x.length + 20; } } out();
         const tl = [...W.tiles]; for (let i = 0; i < tl.length; i += 60) this.tx(c, { t: 'tl', a: tl.slice(i, i + 60) });
@@ -2761,43 +2764,113 @@ const P2P = window.P2P = {
 
   /* ---- khách ---- */
   async join(w) {
-    await this.lib(); this.stop(); this.host = false; this.code = w.code; this.wait = true; const ed = new Map(); await this.dial(w, (k, x) => { let m = ed.get(k); if (!m) ed.set(k, m = new Map()); for (const [i, id] of dec(x)) m.set(i, id); }); this.beat(); return ed;
+    this.stop(); this.host = false; this.code = w.code; this.wait = true; const ed = new Map(); await this.dial(w, (k, x) => { let m = ed.get(k); if (!m) ed.set(k, m = new Map()); for (const [i, id] of dec(x)) m.set(i, id); }); this.beat(); return ed;
   },
   dial(w, cell) {
-    return new Promise(async (res, rej) => {
-      let done = false; const fail = e => { if (done) return; done = true; clearTimeout(t); if (this.peer) { this.peer.destroy(); this.peer = null; } rej(e); }; const t = setTimeout(() => fail(this.err('Không vào được phòng. Kiểm tra mã, hoặc cho hai máy dùng chung một Wi-Fi rồi thử lại')), 25000);
-      try { this.peer = await this.openPeer(); } catch (e) { return fail(e); } if (done) { this.peer.destroy(); return; }
-      const P0 = this.peer; P0.on('error', e => { if (e && e.type === 'peer-unavailable') fail(this.err('Không tìm thấy phòng ' + w.code + '. Chủ phòng cần đang mở game, và hai máy phải cùng phiên bản (tải lại trang)')); });
-      const c = P0.connect(this.id(w.code), { reliable: true, serialization: 'json' }); c.on('open', () => this.tx(c, { t: 'hi', k: this.key }));
+    return new Promise((res, rej) => {
+      let done = false, chon = null, t = 0; const cu = [], dep = but => { for (const q of cu) if (q !== but) try { q.destroy(); } catch (e) { } }, fail = e => { if (done) return; done = true; if (chon && !chon.tram) w.tram = 1; clearTimeout(t); dep(); this.peer = null; rej(e); }, hen = ms => { clearTimeout(t); t = setTimeout(() => fail(chon ? this.err('Mạng yếu quá, tải đảo giữa chừng thì đứt. Thử lại nhé') : this.err(`Không tìm thấy phòng ${w.code}. Chủ phòng phải đang mở đảo đó, và cả hai máy tải lại trang để cùng phiên bản`)), ms); }; hen(32000);
+      const bat = (P0, c) => { c.on('open', () => { if (done || chon && chon !== c) { try { P0.destroy(); } catch (e) { } return; } chon = c; this.peer = P0; dep(P0); w.tram = c.tram ? 1 : 0; this.qua = c.tram ? 'trạm trung chuyển' : 'nối thẳng'; hen(20000); this.tx(c, { t: 'hi', k: this.key }); }); this.nghe(w, cell, c, { hen, fail, xong: () => { done = true; clearTimeout(t); res(); }, done: () => done, chon: () => chon === c }); };
+      const vong = () => { if (done || chon || cu.tr) return; cu.tr = 1; const T = new BUU(w.code); cu.push(T); bat(T, T.connect()); };
+      this.lib().then(() => this.openPeer()).then(P0 => { if (done || chon) { P0.destroy(); return; } cu.push(P0); P0.on('error', () => vong()); bat(P0, P0.connect(this.id(w.code), { reliable: true, serialization: 'json' })); }).catch(() => vong()); setTimeout(vong, w.tram ? 0 : 2600);
+    });
+  },
+  /* tin từ chủ phòng */
+  nghe(w, cell, c, D) {
+    const fail = e => D.fail(e); {
       c.on('data', m => {
-        if (!m || typeof m !== 'object') return; this.seen = performance.now();
-        if (m.t === 'w' && m.w) { w.wid = String(m.w.id).replace(/[^\w-]/g, '').slice(0, 40); w.name = String(m.w.name || 'Đảo').slice(0, 24); w.seed = m.w.seed | 0; w.mode = m.w.mode === 'creative' ? 'creative' : 'survival'; w.off = +m.w.off || 0; w.gen = m.w.gen | 0; w.nb = Array.isArray(m.w.nb) ? m.w.nb.slice(0, 500).map(String) : []; w.nb3 = Array.isArray(m.w.nb3) ? m.w.nb3.slice(0, 900).map(String) : []; w.nb4 = []; w.nb5 = []; w.nb6 = []; w.nb7 = []; w.nb8 = []; w.nb9 = []; w.nb10 = []; w.nb11 = []; w.nb12 = []; w.nb13 = []; w.nb14 = []; w.nb15 = []; w.nb16 = []; w.nb17 = []; w.nb18 = []; w.nb19 = []; w.ct = Array.isArray(m.w.ct) ? m.w.ct.slice(0, 5).map(v => clamp(v | 0, 1200, 30000)) : []; this.tiles = {}; w.shared = true; if (this.room) { const o = this.room.ps.get(this.room.me); this.room.ps.clear(); this.room.me = NET.me = m.me; this.room.ps.set(m.me, { ...o, peer: m.me }); } else this.mkRoom(String(m.me)); }
+        if (!m || typeof m !== 'object' || !D.chon()) return; this.seen = performance.now(); if (!D.done()) D.hen(20000);
+        if (m.t === 'w' && m.w) { w.wid = String(m.w.id).replace(/[^\w-]/g, '').slice(0, 40); w.name = String(m.w.name || 'Đảo').slice(0, 24); w.seed = m.w.seed | 0; w.mode = m.w.mode === 'creative' ? 'creative' : 'survival'; w.off = +m.w.off || 0; w.gen = m.w.gen | 0; w.nb = Array.isArray(m.w.nb) ? m.w.nb.slice(0, 500).map(String) : []; w.nb3 = Array.isArray(m.w.nb3) ? m.w.nb3.slice(0, 900).map(String) : []; w.nb4 = []; w.nb5 = []; w.nb6 = []; w.nb7 = []; w.nb8 = []; w.nb9 = []; w.nb10 = []; w.nb11 = []; w.nb12 = []; w.nb13 = []; w.nb14 = []; w.nb15 = []; w.nb16 = []; w.nb17 = []; w.nb18 = []; w.nb19 = []; w.nb20 = []; w.ct = Array.isArray(m.w.ct) ? m.w.ct.slice(0, 5).map(v => v === null ? null : clamp(v | 0, 1200, 30000)) : []; { const k = Array.isArray(m.w.ct) ? m.w.ct[5] : undefined; if (k === null) w.ct[5] = null; else if (Array.isArray(k) && k.length === 3 && k.every(Number.isFinite)) w.ct[5] = k.map(v => clamp(Math.round(v), -40000, 40000)); } this.tiles = {}; w.shared = true; if (this.room) { const o = this.room.ps.get(this.room.me); this.room.ps.clear(); this.room.me = NET.me = m.me; this.room.ps.set(m.me, { ...o, peer: m.me }); } else this.mkRoom(String(m.me)); }
         else if (m.t === 'c' && Array.isArray(m.a)) { for (const [k, x] of m.a) if (/^-?\d+,-?\d+$/.test(k)) cell(k, x); }
-        else if (m.t === 'z' && ['nb4', 'nb5', 'nb6', 'nb7', 'nb8', 'nb9', 'nb10', 'nb11', 'nb12', 'nb13', 'nb14', 'nb15', 'nb16', 'nb17', 'nb18', 'nb19'].includes(m.k) && Array.isArray(m.a) && w[m.k] && w[m.k].length < 6000) w[m.k].push(...m.a.slice(0, 900).map(String));
+        else if (m.t === 'z' && ['nb4', 'nb5', 'nb6', 'nb7', 'nb8', 'nb9', 'nb10', 'nb11', 'nb12', 'nb13', 'nb14', 'nb15', 'nb16', 'nb17', 'nb18', 'nb19', 'nb20'].includes(m.k) && Array.isArray(m.a) && w[m.k] && w[m.k].length < 6000) w[m.k].push(...m.a.slice(0, 900).map(String));
         else if (m.t === 'tl' && Array.isArray(m.a)) { for (const [k, s] of m.a.slice(0, 80)) { this.tiles[k] = s; if (!this.wait) FUR.take(k, s); } }
-        else if (m.t === 'ok') { this.up = c; done = true; clearTimeout(t); res(); }
+        else if (m.t === 'ok') { this.up = c; D.xong(); }
         else if (m.t === 'full') fail(this.err('Phòng đã đủ người'));
         else if (m.t === 'p' && this.room && m.d) { this.room.ps.set(String(m.f), { peer: String(m.f), presence: m.d, sameTab: false }); this.room.changed(); }
         else if (m.t === 'l' && this.room) { this.room.ps.delete(m.f); this.room.changed(); }
         else if (m.t === 'e' && this.room && this.TOP.includes(m.k)) { if (this.wait) this.hold.push(m); else this.room.recv(String(m.f), m.k, m.d); }
         else if (m.t === 'bye' && this.up === c) this.ended('Chủ phòng đã đóng phòng');
       });
-      c.on('close', () => { if (!done) fail(this.err('Kết nối bị ngắt')); else if (this.up === c) this.redial(w); });
-    });
+      c.on('close', () => { if (!D.chon()) return; if (!D.done()) fail(this.err('Kết nối bị ngắt, thử lại nhé')); else if (this.up === c) this.redial(w); });
+    }
   },
   live() { this.wait = false; const h = this.hold; this.hold = []; for (const m of h) if (this.room) this.room.recv(String(m.f), m.k, m.d); },
   async redial(w) {
     if (this.host || !this.room || this.trying) return; this.trying = true; this.up = null; UI.toast('Mất kết nối, đang vào lại phòng…', 4000); const R = this.room;
     for (let i = 0; i < 14; i++) {
       if (this.peer) { this.peer.destroy(); this.peer = null; } await new Promise(r => setTimeout(r, Math.min(5000, 1200 + i * 900))); if (this.room !== R) { this.trying = false; return; }
-      try { await this.dial(w, (k, x) => { const mine = new Set(this.stash.filter(s => s[0] === k).map(s => s[1])), e = W.edits.get(k); for (const [i, id] of dec(x)) if (!mine.has(i) && (!e || e.get(i) !== id)) NET.apply(k, i, id); }); if (this.room !== R) { this.trying = false; return; } const s = this.stash; this.stash = []; for (let j = 0; j < s.length; j += 120) R.emit('b', { e: s.slice(j, j + 120) }); NET.lastP = ''; R.changed(); this.trying = false; UI.toast('Đã vào lại phòng'); return; } catch (e) { }
+      if (i === 2) w.tram = 1; try { await this.dial(w, (k, x) => { const mine = new Set(this.stash.filter(s => s[0] === k).map(s => s[1])), e = W.edits.get(k); for (const [i, id] of dec(x)) if (!mine.has(i) && (!e || e.get(i) !== id)) NET.apply(k, i, id); }); if (this.room !== R) { this.trying = false; return; } const s = this.stash; this.stash = []; for (let j = 0; j < s.length; j += 120) R.emit('b', { e: s.slice(j, j + 120) }); NET.lastP = ''; R.changed(); this.trying = false; UI.toast('Đã vào lại phòng'); return; } catch (e) { }
     }
     this.trying = false; if (this.room === R) this.ended('Mất kết nối với chủ phòng');
   },
   ended(t) { UI.toast(t, 4000); UI.hideAll(); PLAY.exit().then(() => UI.toast(t, 4500)); },
-  beat() { clearInterval(this.hb); this.seen = performance.now(); let last = performance.now(); this.hb = setInterval(() => { const n = performance.now(), slept = n - last > 6000; last = n; if (this.host) { this.cast({ t: 'k' }); if (slept) this.revive(true); else if ((!this.peer || this.peer.destroyed || this.peer.disconnected) && n - (this.rt || 0) > 5000) { this.rt = n; this.revive(); } if (!slept) for (const g of [...this.conns.values()]) if (n - g.seen > 15000) this.drop(g); } else if (this.up) { this.tx(this.up, { t: 'k' }); if (slept) this.seen = n - 9000; if (n - this.seen > 14000) { const c = this.up; this.up = null; try { c.close(); } catch (e) { } this.redial(NET.cur); } } }, 2000); },
-  stop() { clearInterval(this.hb); if (this.host) this.cast({ t: 'bye' }); else if (this.up) this.tx(this.up, { t: 'bye' }); const p = this.peer; this.peer = null; this.up = null; this.room = null; this.conns.clear(); this.host = false; this.hold = []; this.stash = []; this.trying = false; this.code = ''; if (p) setTimeout(() => p.destroy(), 400); },
+  beat() { clearInterval(this.hb); this.seen = performance.now(); let last = performance.now(); this.hb = setInterval(() => { const n = performance.now(), slept = n - last > 6000; last = n; if (this.host) { this.cast({ t: 'k' }); if (slept) this.revive(true); else if ((!this.peer || this.peer.destroyed || this.peer.disconnected) && n - (this.rt || 0) > (window.Peer ? 6000 : 30000)) { this.rt = n; this.revive(); } if (!slept) for (const g of [...this.conns.values()]) if (n - g.seen > 15000) this.drop(g); } else if (this.up) { this.tx(this.up, { t: 'k' }); if (slept) this.seen = n - 9000; if (n - this.seen > 14000) { const c = this.up; this.up = null; try { c.close(); } catch (e) { } this.redial(NET.cur); } } }, 2000); },
+  stop() { clearInterval(this.hb); if (this.host) this.cast({ t: 'bye' }); else if (this.up) this.tx(this.up, { t: 'bye' }); const p = this.peer, T = this.tram; this.peer = null; this.tram = null; this.up = null; this.room = null; this.conns.clear(); this.host = false; this.hold = []; this.stash = []; this.trying = false; this.code = ''; if (p) setTimeout(() => p.destroy(), 400); if (T) setTimeout(() => T.destroy(), 400); },
 };
+</script>
+<script>/* js/tram.js */
+'use strict';
+/* TRẠM TRUNG CHUYỂN: khi hai máy không nối thẳng được (4G, Wi-Fi khác nhau, mạng trường) thì tin đi vòng qua máy chủ chuyển tin công cộng (MQTT qua WebSocket).
+   Không cần tài khoản. Tin được mã hoá bằng khoá suy ra từ mã phòng, đánh số và gửi lại nếu rơi. Giao diện giống kết nối của PeerJS nên phần phòng dùng chung. */
+const TRAM = {
+  URL: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'], NHIP: 160, GOI: 22000, CUA: 12,
+  async khoa(code) {
+    const E = new TextEncoder(), S = crypto.subtle, b = await S.importKey('raw', E.encode('vyg-phong-' + code), 'PBKDF2', false, ['deriveKey']), k = await S.deriveKey({ name: 'PBKDF2', salt: E.encode('van-yeu-gioi'), iterations: 30000, hash: 'SHA-256' }, b, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const h = new Uint8Array(await S.digest('SHA-256', E.encode('vyg-kenh-' + code))); return { k, h: 'vyg1/' + [...h.slice(0, 12)].map(v => v.toString(16).padStart(2, '0')).join('') };
+  },
+  ma: n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(v => 'abcdefghijklmnopqrstuvwxyz0123456789'[v % 36]).join(''); },
+};
+/* một đường dây MQTT 3.1.1 tới một máy chủ, tự nối lại khi đứt */
+class DAY {
+  constructor(url, kenh, nhan) { this.url = url; this.kenh = kenh; this.nhan = nhan; this.ok = false; this.cho = 1000; this.noi(); }
+  noi() {
+    if (this.huy) return; let w; try { w = this.w = new WebSocket(this.url, 'mqtt'); } catch (e) { this.lai(); return; } w.binaryType = 'arraybuffer'; this.b = new Uint8Array(0); const t = setTimeout(() => { try { w.close(); } catch (e) { } }, 9000);
+    w.onopen = () => { const S = DAY.chu; this.gui(0x10, [...S('MQTT'), 4, 2, 0, 45, ...S('vyg' + TRAM.ma(14))]); };
+    w.onmessage = e => { if (this.w !== w) return; const a = new Uint8Array(e.data), c = new Uint8Array(this.b.length + a.length); c.set(this.b); c.set(a, this.b.length); this.b = c; this.doc(() => clearTimeout(t)); };
+    w.onclose = w.onerror = () => { if (this.w !== w) return; this.w = null; this.ok = false; clearTimeout(t); clearInterval(this.pt); this.lai(); };
+  }
+  lai() { if (this.huy) return; clearTimeout(this.lt); this.lt = setTimeout(() => this.noi(), this.cho); this.cho = Math.min(15000, this.cho * 1.7); }
+  doc(xong) {
+    for (; ;) {
+      const b = this.b; if (b.length < 2) return; let n = 0, m = 1, i = 1; for (; ;) { if (i >= b.length) return; const v = b[i++]; n += (v & 127) * m; if (!(v & 128)) break; m *= 128; if (i > 5) { try { this.w.close(); } catch (e) { } return; } } if (b.length < i + n) return; const t = b[0], p = b.subarray(i, i + n); this.b = b.slice(i + n);
+      if (t >> 4 === 2) { if (p[1]) { try { this.w.close(); } catch (e) { } return; } xong(); this.gui(0x82, [0, 1, ...DAY.chu(this.kenh), 0]); }
+      else if (t >> 4 === 9) { this.ok = true; this.cho = 1000; clearInterval(this.pt); this.pt = setInterval(() => this.gui(0xC0, []), 20000); if (this.san) this.san(); }
+      else if (t >> 4 === 3) { const l = p[0] << 8 | p[1]; this.nhan(p.slice(2 + l + (t & 6 ? 2 : 0)), this); }
+    }
+  }
+  gui(t, a) { const w = this.w; if (!w || w.readyState !== 1) return false; const L = []; let n = a.length; do { let v = n % 128; n = n / 128 | 0; if (n) v |= 128; L.push(v); } while (n); const o = new Uint8Array(1 + L.length + a.length); o[0] = t; o.set(L, 1); o.set(a, 1 + L.length); try { w.send(o); } catch (e) { return false; } return true; }
+  dang(kenh, du) { if (!this.ok) return false; const k = DAY.chu(kenh), a = new Uint8Array(k.length + du.length); a.set(k); a.set(du, k.length); return this.gui(0x30, a); }
+  tat() { this.huy = 1; this.ok = false; clearInterval(this.pt); clearTimeout(this.lt); this.gui(0xE0, []); const w = this.w; this.w = null; if (w) try { w.close(); } catch (e) { } }
+}
+DAY.chu = s => { const u = new TextEncoder().encode(s); return [u.length >> 8, u.length & 255, ...u]; };
+/* một kết nối giữa chủ phòng và một khách */
+class NOI {
+  constructor(T, id) { this.T = T; this.peer = id; this.open = false; this.tram = 1; this.h = {}; this.n = 0; this.rx = 0; this.un = []; this.buf = []; this.ak = 0; }
+  on(k, f) { (this.h[k] = this.h[k] || []).push(f); return this; } e(k, ...a) { for (const f of this.h[k] || []) f(...a); }
+  send(m) { if (this.het) return; const s = JSON.stringify(m); if (m.t === 'p') { const k = 'p' + (m.f || ''), o = this.buf.find(q => q[1] === k); if (o) { o[0] = s; return; } this.buf.push([s, k]); return; } if (m.t === 'k' && this.buf.length) return; this.buf.push([s, '']); }
+  nhip(now) {
+    if (!this.open) return; const U = this.un; if (U.length && now - U[0].t > Math.min(6000, 2200 + (this.lan || 0) * 700)) { this.lan = (this.lan || 0) + 1; if (this.lan > 9) { this.close(); return; } for (const u of U) { u.t = now; this.T.phat(this, `{"f":"${this.T.id}","n":${u.n},"a":${this.rx},"m":[${u.m}]}`); } this.ak = 0; return; }
+    if (this.buf.length && U.length < TRAM.CUA) { let l = 0, i = 0; while (i < this.buf.length && (!i || l + this.buf[i][0].length < TRAM.GOI)) l += this.buf[i++][0].length; const m = this.buf.splice(0, i).map(q => q[0]).join(','), u = { n: ++this.n, m, t: now }; U.push(u); this.ak = 0; this.T.phat(this, `{"f":"${this.T.id}","n":${u.n},"a":${this.rx},"m":[${m}]}`); }
+    else if (this.ak && now - this.ak > 380) { this.ak = 0; this.T.phat(this, `{"f":"${this.T.id}","a":${this.rx}}`); }
+  }
+  vao(o) { if (Number.isInteger(o.a)) { const c = this.un.length; this.un = this.un.filter(u => u.n > o.a); if (this.un.length < c) this.lan = 0; if (o.z && this.un.length && performance.now() - this.un[0].t > 250) this.un[0].t = -1e6; } if (!Number.isInteger(o.n)) return; if (!this.ak) this.ak = performance.now(); if (o.n !== this.rx + 1) { const n = performance.now(); if (o.n > this.rx + 1 && n - (this.zt || 0) > 200) { this.zt = n; this.T.phat(this, `{"f":"${this.T.id}","a":${this.rx},"z":1}`); } return; } this.rx = o.n; if (Array.isArray(o.m)) for (const m of o.m) { if (this.het) return; this.e('data', m); } }
+  close(im) { if (this.het) return; this.nhip(performance.now()); this.het = 1; if (!im) this.T.phat(this, `{"f":"${this.T.id}","x":1}`); this.open = false; this.T.bo(this); this.e('close'); }
+}
+/* chủ: new BUU(mã, true); khách: new BUU(mã).connect() */
+class BUU {
+  constructor(code, chu) { this.chu = !!chu; this.id = chu ? 'H' : 'g' + TRAM.ma(10); this.h = {}; this.cs = new Map(); this.D = []; this.tx = Promise.resolve(); this.san = new Promise((r, j) => { this._r = r; this._j = j; }); this.san.catch(() => { }); setTimeout(() => this._j(P2P.err('Không tới được trạm trung chuyển')), 16000); this.mo(code).catch(e => this._j(e)); this.tm = setInterval(() => { const n = performance.now(); for (const c of [...this.cs.values()]) c.nhip(n); }, TRAM.NHIP); }
+  on(k, f) { (this.h[k] = this.h[k] || []).push(f); return this; }
+  async mo(code) { if (!window.WebSocket || !(window.crypto && crypto.subtle)) throw P2P.err('Trình duyệt này không hỗ trợ chơi chung'); this.K = await TRAM.khoa(code); if (this.huy) return; this.D = TRAM.URL.map(u => { let q = Promise.resolve(); const d = new DAY(u, this.K.h + '/' + this.id, (b, d) => { q = q.then(() => this.nhan(b, d)).catch(() => { }); }); d.san = () => { this._r(); if (this.goi) this.goi(); }; return d; }); }
+  phat(c, s, d) { const D = d || c.d, to = c.peer; this.tx = this.tx.then(async () => { const iv = crypto.getRandomValues(new Uint8Array(12)), x = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.K.k, new TextEncoder().encode(s))), o = new Uint8Array(12 + x.length); o.set(iv); o.set(x, 12); let L = Array.isArray(D) ? D : [D]; if (!Array.isArray(D) && !D.ok) L = this.D.filter(q => q.ok).slice(0, 1); for (const q of L) q.dang(this.K.h + '/' + to, o); }).catch(() => { }); }
+  async nhan(b, d) {
+    if (b.length < 29 || this.huy) return; const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, this.K.k, b.subarray(12)))); if (!o || typeof o.f !== 'string' || this.huy) return; let c = this.cs.get(o.f);
+    if (this.chu && o.con) { if (!c) { if (this.cs.size > 12) return; c = new NOI(this, o.f); c.d = d; this.cs.set(o.f, c); for (const f of this.h.connection || []) f(c); c.open = true; c.e('open'); } this.phat(c, `{"f":"H","acc":1}`); return; }
+    if (!c) { if (this.chu && !o.x) this.phat({ peer: o.f, d }, `{"f":"H","x":1}`); return; } if (o.acc) { if (!c.open && !c.het) { c.d = d; c.open = true; clearInterval(this.ct); this.goi = null; c.e('open'); } return; } if (o.x) { c.close(1); return; } c.d = d; c.vao(o);
+  }
+  connect() { const c = new NOI(this, 'H'); this.cs.set('H', c); this.goi = () => { if (!c.open && !c.het) this.phat(c, `{"f":"${this.id}","con":1}`, this.D); }; this.ct = setInterval(() => this.goi && this.goi(), 1300); return c; }
+  bo(c) { if (this.cs.get(c.peer) === c) this.cs.delete(c.peer); }
+  get song() { return this.D.filter(d => d.ok).length; }
+  destroy() { if (this.huy) return; for (const c of [...this.cs.values()]) c.close(); clearInterval(this.ct); this.tx.then(() => { this.huy = 1; clearInterval(this.tm); for (const d of this.D) d.tat(); }); }
+}
 </script>
 <script>/* js/game.js */
 'use strict';
@@ -7870,7 +7943,7 @@ const UI = {
   hot(name) { this.hotc.forEach((s, i) => { this.fill(s, INV.s[i]); s.classList.toggle('on', i === INV.sel); }); if (name && INV.held()) { const n = $('iname'); n.textContent = itemName(INV.held()); n.classList.add('show'); clearTimeout(this.nt); this.nt = setTimeout(() => n.classList.remove('show'), 1300); } if (this.isOpen('inv')) this.inv(); },
   goal() { $('goal').hidden = true; $('goalT').textContent = ''; $('goalT').hidden = true; },
   online() { const o = $('on'); o.hidden = !NET.room; o.textContent = (P2P.room ? P2P.code + '\n' : '') + (NET.onlineCount > 1 ? NET.onlineCount + ' người' : P2P.room ? '1 người' : 'Đang chờ bạn bè'); },
-  room(t) { const w = NET.cur, r = P2P.room, b = $('roomBox'), can = P2P.on && w && (w.kind === 'local' || r); b.hidden = !can; if (!can) return; $('roomT').textContent = t || (r ? P2P.code : ''); $('roomT').classList.toggle('code', !!r && !t); $('roomN').textContent = r ? (P2P.host ? 'Mã phòng. Giữ game mở để bạn bè chơi cùng.' : 'Mã phòng bạn đang ở.') : t ? '' : 'Bạn bè có thể vào đảo này bằng mã phòng.'; $('roomGo').hidden = !!r || !!t; $('roomLink').hidden = !r; },
+  room(t) { const w = NET.cur, r = P2P.room, b = $('roomBox'), can = P2P.on && w && (w.kind === 'local' || r); b.hidden = !can; if (!can) return; $('roomT').textContent = t || (r ? P2P.code : ''); $('roomT').classList.toggle('code', !!r && !t); $('roomN').textContent = r ? (P2P.host ? 'Mã phòng. Giữ game mở, đừng tắt màn hình. ' + P2P.tinh() : `Mã phòng bạn đang ở, ${P2P.qua || 'nối thẳng'}.`) : t ? '' : 'Bạn bè có thể vào đảo này bằng mã phòng.'; $('roomGo').hidden = !!r || !!t; $('roomLink').hidden = !r; },
   async invite() { const d = { title: 'Vạn Yêu Giới', text: 'Vào đảo của mình trong Vạn Yêu Giới, mã phòng ' + P2P.code, url: P2P.link() }; if (navigator.share && !document.body.classList.contains('mouse')) try { await navigator.share(d); return; } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(d.url); this.toast('Đã chép link mời'); } catch (e) { this.toast(d.url, 9000); } },
   toast(s, ms = 2200) { const t = $('toast'), n = performance.now(); t.textContent = s; t.classList.add('show'); this.tu = Math.max(n, this.wu || 0) + ms; clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove('show'), this.tu - n); this.evWait?.(); },
   gain(id, n) { const g = $('gain'); let r = [...g.children].find(c => c._id === id); if (r) { r._n += n; } else { r = el('div'); r._id = id; r._n = n; const c = el('canvas'); c.width = c.height = PIX ? 64 : 128; c.getContext('2d').drawImage(icon(id), 0, 0); r.append(c, el('span')); g.append(r); if (g.children.length > 4) g.firstChild.remove(); } r.lastChild.textContent = `+${r._n} ${itemName(id)}`; clearTimeout(r._t); r._t = setTimeout(() => r.remove(), 1900); },
