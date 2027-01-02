@@ -2568,7 +2568,7 @@ const IDB = {
 const NET = {
   db: null, uid: null, roomNS: null, room: null, canWrite: null, state: 'wait', worlds: { cloud: [], online: [], local: [] }, cur: null, pend: new Map(), known: new Set(), recent: new Map(), out: [], unsub: [], busy: false, onlineCount: 0, saveErr: false, loaded: false,
   async init() {
-    this.localList(); IDB.get('list').then(l => { if (!Array.isArray(l)) return; const have = new Set(this.worlds.local.map(w => w.id)), gone = new Set(LS.get('wf_gone') || []); let add = 0; for (const w of l) if (w && w.id && !have.has(w.id) && !gone.has(w.id)) { this.worlds.local.push({ ...w, kind: 'local' }); add++; } if (add) { this.putLocalList(); UI.worlds(); } }); const use = window.claude && window.claude.use; if (!use) { this.state = P2P.on ? 'p2p' : 'off'; UI.worlds(); return; }
+    this.localList(); IDB.get('list').then(l => { if (!Array.isArray(l)) return; const have = new Set(this.worlds.local.map(w => w.id)), gone = new Set(LS.get('wf_gone') || []); let add = 0; for (const w of l) if (w && w.id && !have.has(w.id) && !gone.has(w.id)) { this.worlds.local.push({ ...w, kind: 'local' }); add++; } if (add) { this.putLocalList(); UI.worlds(); } }); const use = window.claude && window.claude.use; if (P2P.on || !use) { this.state = P2P.on ? 'p2p' : 'off'; UI.worlds(); return; }
     const get = n => Promise.race([Promise.resolve().then(() => window.claude.use(n)).catch(() => null), new Promise(r => setTimeout(r, 65000, null))]);
     const slow = setTimeout(() => { if (this.state === 'wait') { this.state = 'slow'; UI.worlds(); } }, 12000);
     const [db, user, room] = await Promise.all([get('db'), get('user'), get('room')]); clearTimeout(slow);
@@ -2606,7 +2606,7 @@ const NET = {
           for (const ch of s.docChanges()) { if (ch.type === 'removed') continue; if (ch.doc.id.startsWith('t_')) { const k = ch.doc.id.slice(2).replace(/_/g, ','), n = ch.doc.data().s, o = W.tiles.get(k); if (!n) W.tiles.delete(k); else if (!o || n.t > o.t + 1500) FUR.take(k, n); continue; } const k = ch.doc.id.slice(2).replace('_', ','); this.known.add(k); if (w.kind !== 'online') continue; const c = ch.doc.data().c || {}, e = W.edits.get(k), now = performance.now(); for (const i in c) if (validCell(+i, c[i]) && (!e || e.get(+i) !== c[i]) && now - (this.recent.get(k + ':' + i) || -1e9) > 9000) this.apply(k, +i, c[i], true); }
         }, e => { clearTimeout(to); if (first) rej(e); else this.lost(); }));
       });
-      if (w.kind === 'online') { if (this.uid) try { const s = await this.db.doc(`data/users/${this.uid}/p_${w.id}`).get(); if (s.exists) player = s.data(); } catch (e) { } if (!player) player = LS.get('wf_p_' + w.id); this.unsub.push(this.db.doc('worlds/' + w.id).onSnapshot(s => { if (s.exists && typeof s.data().off === 'number') w.off = s.data().off; }, () => { })); await this.join(w); }
+      if (w.kind === 'online') { if (this.uid) try { const s = await this.db.doc(`data/users/${this.uid}/${this.pid(w)}`).get(); if (s.exists) player = s.data(); } catch (e) { } if (!player) player = LS.get('wf_p_' + w.id); this.unsub.push(this.db.doc('worlds/' + w.id).onSnapshot(s => { if (s.exists && typeof s.data().off === 'number') w.off = s.data().off; }, () => { })); await this.join(w); }
       else player = w.p || null;
     }
     this.loaded = true; return { edits, player, tiles };
@@ -2677,7 +2677,7 @@ const NET = {
   saveLocal() { const w = this.cur; if (!w || w.kind !== 'local') return; if (!this.write(w.id, P.save()) && !this.saveErr) { this.saveErr = true; UI.toast('Trình duyệt không cho lưu – tiến trình chỉ giữ tới khi đóng trang'); } const i = this.worlds.local.find(x => x.id === w.id); if (i) { i.saved = Date.now(); i.t = G.time; i.code = w.code; this.putLocalList(); } },
   async savePlayer() {
     const w = this.cur; if (!w || !this.loaded || !G.playing) return; if (w.kind === 'guest') { const p = P.save(); mem['p_' + w.wid] = p; LS.set('wf_p_' + w.wid, p); this.saveCopy(w, p); return; } if (w.kind === 'local') return this.quick(); const p = P.save(), j = JSON.stringify(p); if (j === this.lastSave || this.pbusy) return; this.lastSave = j; this.pbusy = true;
-    try { if (w.kind === 'online') { LS.set('wf_p_' + w.id, p); if (this.uid) await this.db.doc(`data/users/${this.uid}/p_${w.id}`).set(p); } else { w.p = p; w.t = G.time; await this.db.doc(this.path(w)).update({ p, t: G.time, saved: Date.now() }); } this.savedAt = Date.now(); } catch (e) { this.lastSave = ''; } this.pbusy = false;
+    try { if (w.kind === 'online') { LS.set('wf_p_' + w.id, p); if (this.uid) await this.db.doc(`data/users/${this.uid}/${this.pid(w)}`).set(p); } else { w.p = p; w.t = G.time; await this.db.doc(this.path(w)).update({ p, t: G.time, saved: Date.now() }); } this.savedAt = Date.now(); } catch (e) { this.lastSave = ''; } this.pbusy = false;
   },
   async skipNight() { const w = this.cur, off = w.off, now = Date.now() / 1000, t = ((now + off) / DAYLEN) % 1; w.off = Math.round(off + (1.03 - t) * DAYLEN); this.send('time', { off: w.off }); if (w.kind === 'online') try { await this.db.doc('worlds/' + w.id).update({ off: w.off }); } catch (e) { } },
   close() { for (const u of this.unsub) try { u(); } catch (e) { } this.unsub = []; if (this.room) { this.room.leave().catch(() => { }); if (this.roomNS) try { this.roomNS.presence({ wid: null }); } catch (e) { } } if (P2P.on && (P2P.room || P2P.peer)) P2P.stop(); this.room = null; this.cur = null; this.me = null; this.pend = new Map(); this.known = new Set(); this.recent = new Map(); this.tq = new Map(); this.out = []; this.lastP = this.lastSave = ''; this.onlineCount = 0; this.loaded = false; ENT.peers.clear(); },
@@ -2691,7 +2691,7 @@ const dec = s => { const m = new Map(); for (const p of String(s).split(' ')) { 
 /* Phòng chơi bằng mã cho bản đăng riêng: các máy nối thẳng với nhau qua WebRTC (PeerJS), không cần tài khoản.
    Máy chủ phòng giữ thế giới và chuyển tiếp tin; máy khách nhận thế giới khi vào. */
 const P2P = window.P2P = {
-  on: !!window.WF_P2P, key: Math.random().toString(36).slice(2), code: '', host: false, peer: null, conns: new Map(), up: null, room: null, tiles: {}, hold: [], stash: [], n: 0, MAX: 8,
+  on: true, key: Math.random().toString(36).slice(2), code: '', host: false, peer: null, conns: new Map(), up: null, room: null, tiles: {}, hold: [], stash: [], n: 0, MAX: 8,
   AB: 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', TOP: ['b', 'hit', 'hurt', 'loot', 'chat', 'time', 'fx'],
   newCode() { const a = new Uint32Array(5); crypto.getRandomValues(a); return [...a].map(v => this.AB[v % this.AB.length]).join(''); },
   clean(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); },
@@ -7854,7 +7854,7 @@ const UI = {
   worlds() {
     if (G.playing) return; { const l = LS.get('wf_last'), w = l && [...NET.worlds.cloud, ...NET.worlds.local, ...NET.worlds.online].find(x => x.id === l.id && x.kind === l.kind), b = $('cont'); b.hidden = !w || this.tab === 'online'; $('newW').classList.toggle('go', !w || this.tab === 'online'); if (w) { $('contN').textContent = String(w.name || 'Đảo').slice(0, 34); b.onclick = () => PLAY.start(w); } } const on = this.tab === 'online'; for (const t of ['solo', 'online']) $('t_' + t).setAttribute('aria-selected', t === this.tab); if (!$('create').hidden) return; $('listBox').hidden = false;
     const pp = NET.state === 'p2p'; $('joinF').hidden = !on || !pp; const ready = !on || pp || NET.state === 'on' && NET.onlineReady && NET.roomNS, L = on && !pp && NET.state !== 'on' ? [] : this.list(), box = $('list'); box.textContent = ''; $('newW').hidden = on && (!ready || NET.canWrite === false);
-    let msg = ''; $('newW').textContent = on && pp ? 'Tạo đảo và mở phòng' : 'Tạo thế giới'; if (on && pp) msg = L.length ? 'Hoặc chọn một đảo để mở phòng, bạn bè vào bằng mã.' : 'Hoặc tạo một đảo rồi gửi mã cho bạn bè.'; else if (on && NET.state === 'off') msg = 'Chơi đơn dùng được ngay. Muốn chơi chung, hãy đăng nhập Claude bằng tài khoản được chủ game mời qua email với quyền Người chỉnh sửa (Editor).'; else if (on && NET.state === 'on' && !NET.roomNS) msg = 'Bạn vào bằng link công khai nên chỉ chơi đơn được. Muốn chơi chung, nhờ chủ game mời qua email với quyền Người chỉnh sửa (Editor).'; else if (on && !ready) msg = NET.state === 'slow' ? 'Đang kết nối, mạng hơi chậm…' : 'Đang kết nối…'; else if (!L.length) msg = on ? (NET.canWrite === false ? 'Chưa có thế giới online nào. Chờ chủ game tạo nhé.' : 'Chưa có thế giới online nào. Tạo một đảo rồi mời bạn bè vào cùng xây.') : 'Chưa có thế giới nào. Tạo hòn đảo đầu tiên của bạn!'; $('msg').textContent = msg; $('msg').hidden = !msg;
+    let msg = ''; $('newW').textContent = on && pp ? 'Tạo đảo và mở phòng' : 'Tạo thế giới'; if (on && pp) msg = L.length ? 'Hoặc chọn một đảo để mở phòng, bạn bè vào bằng mã.' : 'Hoặc tạo một đảo rồi gửi mã cho bạn bè.'; else if (on && !ready) msg = NET.state === 'slow' ? 'Đang kết nối, mạng hơi chậm…' : 'Đang kết nối…'; else if (!L.length) msg = on ? (NET.canWrite === false ? 'Chưa có thế giới online nào. Chờ chủ game tạo nhé.' : 'Chưa có thế giới online nào. Tạo một đảo rồi mời bạn bè vào cùng xây.') : 'Chưa có thế giới nào. Tạo hòn đảo đầu tiên của bạn!'; $('msg').textContent = msg; $('msg').hidden = !msg;
     for (const w of L.slice(0, 40)) {
       const r = el('div', 'world'), b = el('button', 'go'), n = on && NET.pop && NET.pop[w.id] || 0; b.type = 'button'; b.append(el('strong', '', String(w.name || 'Đảo').slice(0, 24)), el('small', '', (w.mode === 'creative' ? 'Sáng tạo' : 'Sinh tồn') + (n ? ` · ${n} người đang chơi` : on && !pp ? '' : on ? ' · chạm để mở phòng' : w.kind === 'local' ? ' · lưu trên máy này' : ' · đã lưu đám mây'))); b.onclick = () => PLAY.start(w, on && pp); r.append(b);
       if (!on || w.by && w.by === NET.uid) { const d = el('button', 'del', 'Xoá'); d.type = 'button'; d.onclick = () => { if (d.dataset.s) { d.disabled = true; NET.remove(w).catch(() => this.toast('Chưa xoá được')); } else { d.dataset.s = 1; d.textContent = 'Chắc chứ?'; setTimeout(() => { d.dataset.s = ''; d.textContent = 'Xoá'; }, 2500); } }; r.append(d); } box.append(r);
@@ -12728,6 +12728,47 @@ const TT = {
   $w(BB, 'menu', function (g, a) { const k = a[0]; if (TT.on) return; if (TT.in && TT.in.k === k && TT.in.t > GFX.time) { TT.hoi(k); return; } g.apply(this, a); const f = VG.f, p = ENT.peers.get(k); if (!p) return; VG.f = b => { f.call(VG, b); VG.row(0, 'Tỉ thí', P.ttk ? `${P.ttk[0]} thắng ${P.ttk[1]} thua` : '', '#ffd84f', ['Đấu tay đôi, dùng được vũ khí, chiêu và pháp bảo. Thua không mất gì.'], 'Gửi chiến thư', () => TT.moi(k)); }; VG.draw(); });
   $w(P, 'save', function (g) { return { ...g.call(this), ttk: this.ttk }; }); $w(P, 'init', function (g, [s]) { this.ttk = null; g.call(this, s); if (s && Array.isArray(s.ttk)) this.ttk = [s.ttk[0] | 0, s.ttk[1] | 0]; });
 }
+</script><script>/* js/phong.js */
+'use strict';
+/* CHƠI CHUNG DỄ HƠN: đưa đảo đang có lên thành đảo chơi chung, tự nối lại phòng, hai máy cùng tài khoản có hai nhân vật riêng, người mới vào đứng gần bạn; bỏ đoạn giới thiệu tự chiếu */
+TRL.can = () => false;
+/* ---- mỗi máy một nhân vật ---- */
+NET.pid = w => 'p_' + w.id + (LS.get('wf_sl_' + w.id) || '');
+$w(NET, 'open', async function (g, a) {
+  const w = a[0]; this.gan = null; if (w.kind !== 'online') return g.apply(this, a);
+  if (!LS.get('wf_sl_' + w.id) && !LS.get('wf_p_' + w.id) && (this.lobby || []).some(p => p.isMe && !p.sameTab && p.presence && p.presence.wid === w.id)) LS.set('wf_sl_' + w.id, '_' + Math.random().toString(36).slice(2, 6));
+  const r = await g.apply(this, a); if (!r.player && this.room) { for (let i = 0; i < 20 && !ENT.peers.size; i++) await new Promise(k => setTimeout(k, 100)); const q = [...ENT.peers.values()].find(q => !q.off && q.tY > 0); if (q) this.gan = [q.tx, q.tY, q.tz]; } return r;
+});
+$w(P, 'init', function (g, a) { const r = g.apply(this, a), q = NET.gan; NET.gan = null; if (!a[0] && q) { [this.x, this.y, this.z] = [q[0] + 2, q[1] + .2, q[2] + 2]; } return r; });
+/* ---- vào phòng hụt thì tự thử lại ---- */
+$w(NET, 'join', async function (g, a) {
+  const w = a[0], r = await g.apply(this, a); if (this.room || w.kind !== 'online' || !this.roomNS) return r; let n = 0;
+  const lai = async () => { if (this.cur !== w || this.room || ++n > 10) return; await g.apply(this, a); if (this.cur !== w) { if (this.room) { this.room.leave().catch(() => { }); this.room = null; } return; } if (this.room) { if (G.playing) { $('hChat').hidden = false; UI.online(); UI.toast('Đã nối được phòng chung', 3000); } } else setTimeout(lai, 4000); }; setTimeout(lai, 3000); return r;
+});
+/* ---- đưa đảo có sẵn lên chơi chung (đảo gốc vẫn còn) ---- */
+NET.share = async function (w, tien) {
+  const { edits, player, tiles } = await this.open(w), t = w.t; this.close(); const { id: _i, kind: _k, p: _p, saved: _s, t: _t, shared: _h, off: _o, code: _c, wid: _w, ...m } = w, id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), now = Date.now();
+  Object.assign(m, { created: now, saved: now, t: .06, by: this.uid || '', off: Math.round(DAYLEN * (Number.isFinite(t) ? t : .06) - now / 1000) }); for (const k in m) if (m[k] === undefined) delete m[k];
+  const V = []; for (const [k, e] of edits) if (e.size) { const c = {}; for (const [i, v] of e) c[i] = v; V.push(['c_' + k.replace(',', '_'), { c }]); } for (const k in tiles || {}) V.push(['t_' + k.replace(/,/g, '_'), { s: tiles[k] }]);
+  const N = V.length || 1; let d = 0; const tho = async () => { for (let v; v = V.pop();) { for (let i = 0; ; i++) try { await this.db.doc(`worlds/${id}/chunks/${v[0]}`).set(v[1]); break; } catch (e) { if (i > 3 || e && (e.code === 'invalid_argument' || e.code === 'not_permitted')) throw e; await new Promise(r => setTimeout(r, 700 * (i + 1))); } tien && tien(++d / N); } }; await Promise.all([0, 1, 2, 3].map(tho));
+  if (player) { LS.set('wf_p_' + id, player); if (this.uid) try { await this.db.doc(`data/users/${this.uid}/p_${id}`).set(player); } catch (e) { } }
+  await this.db.doc('worlds/' + id).set(m); return { ...m, id, kind: 'online' };
+};
+UI.lenChung = async function (w) { if (PLAY.busy || NET.dang) return; NET.dang = 1; SND.unlock(); const T = 'Đang đưa đảo lên chơi chung…'; this.loading(T, 0); try { const s = await NET.share(w, v => this.loading(T, v)); NET.dang = 0; this.tab = 'online'; await PLAY.start(s); } catch (e) { NET.dang = 0; console.error(e); NET.close(); this.menu(); this.toast(e && (e.code === 'invalid_argument' || e.code === 'not_permitted') ? 'Tài khoản này chưa có quyền tạo đảo chơi chung' : 'Chưa đưa lên được, kiểm tra mạng rồi thử lại', 3500); } };
+$w(UI, 'worlds', function (g, a) {
+  const r = g.apply(this, a); if (G.playing) return r; let c = $('ccT'); if (!c) { c = el('button', 'btn'); c.id = 'ccT'; c.type = 'button'; $('cont').after(c); } c.hidden = true;
+  if (NET.state === 'p2p') {
+    if (!$('create').hidden || this.tab === 'online') return r; const mo = w => { this.tab = 'online'; PLAY.start(w, true); }, L = this.list().slice(0, 40), l = LS.get('wf_last'), w = l && L.find(x => x.id === l.id && x.kind === l.kind);
+    if (w && !$('cont').hidden) { c.hidden = false; c.textContent = 'Mở phòng chơi chung đảo này'; c.onclick = () => mo(w); }
+    [...$('list').querySelectorAll('.world')].forEach((q, i) => { if (!L[i]) return; const b = el('button', 'del ccg', 'Chơi chung'); b.type = 'button'; b.onclick = () => mo(L[i]); q.insertBefore(b, q.querySelector('.del')); }); return r;
+  }
+  if (!$('create').hidden || NET.state !== 'on' || !NET.roomNS || NET.canWrite === false) return r; const on = this.tab === 'online', L = this.list().slice(0, 40), R = [...$('list').querySelectorAll('.world')];
+  if (on) { if (!NET.onlineReady) return r; const n = new Set((NET.lobby || []).map(p => p.peer)).size; $('msg').hidden = false; $('msg').textContent = (L.length ? 'Trên máy kia, vào đúng đảo này để chơi cùng.' : 'Chưa có đảo chơi chung. Tạo đảo mới ở đây, hoặc sang mục Chơi đơn bấm nút Chơi chung.') + (n > 1 ? ` Đang thấy ${n} máy mở game.` : ' Chưa thấy máy nào khác mở game.'); return r; }
+  { const l = LS.get('wf_last'), w = l && L.find(x => x.id === l.id && x.kind === l.kind); if (w && !$('cont').hidden) { c.hidden = false; c.textContent = 'Chơi chung đảo này với máy khác'; c.onclick = () => this.lenChung(w); } }
+  R.forEach((q, i) => { const w = L[i]; if (!w) return; const b = el('button', 'del ccg', 'Chơi chung'); b.type = 'button'; b.setAttribute('aria-label', 'Đưa đảo ' + (w.name || '') + ' lên chơi chung'); b.onclick = () => this.lenChung(w); q.insertBefore(b, q.querySelector('.del')); });
+  return r;
+});
+{ const s = el('style'); s.textContent = '#listBox>#list{flex:none;min-height:0;overflow:visible}#listBox>#list .world{min-height:54px}#listBox>#msg{order:1;flex:none;padding:4px 8px}#listBox>.acts{order:2}#ccT{width:100%;margin-top:8px;color:#ffe08a}#ccT[hidden]{display:none}.del.ccg{color:#ffe08a;white-space:nowrap}'; document.head.append(s); }
 </script><script>/* js/main.js */
 'use strict';
 /* Khởi động */
